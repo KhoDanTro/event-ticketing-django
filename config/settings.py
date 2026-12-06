@@ -110,6 +110,7 @@ LANGUAGE_CODE = 'vi'
 TIME_ZONE = 'Asia/Ho_Chi_Minh'
 USE_I18N = True
 USE_TZ = True
+FORMAT_MODULE_PATH = ['config.formats']  # nhóm hàng nghìn bằng dấu chấm
 
 # File tĩnh và file người dùng tải lên
 STATIC_URL = 'static/'

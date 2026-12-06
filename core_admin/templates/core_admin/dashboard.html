@@ -17,20 +17,34 @@
         </div>
 
         <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-emerald-500">
-            <p class="text-gray-400 text-xs uppercase">Sự kiện</p>
-            <h3 class="text-2xl font-bold">{{ stats.active_events_count|default:"0" }}</h3>
+            <p class="text-gray-400 text-xs uppercase">Sự kiện đang bán</p>
+            <h3 class="text-2xl font-bold">{{ stats.active_events_count }}</h3>
         </div>
 
         <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-amber-500">
             <p class="text-gray-400 text-xs uppercase">Vé đã bán</p>
-            <h3 class="text-2xl font-bold">{{ stats.tickets_sold|default:"0" }}</h3>
+            <h3 class="text-2xl font-bold">{{ stats.tickets_sold|intcomma }}</h3>
         </div>
 
         <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-500">
             <p class="text-gray-400 text-xs uppercase">Thành viên</p>
-            <h3 class="text-2xl font-bold">{{ stats.total_users|default:"0" }}</h3>
+            <h3 class="text-2xl font-bold">{{ stats.total_users|intcomma }}</h3>
         </div>
     </div>
+
+    {% if pending_approvals or pending_withdrawals %}
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-6">
+        <p class="font-bold text-amber-800 mb-2">Việc cần xử lý</p>
+        <ul class="text-sm text-amber-900 space-y-1">
+            {% for event in pending_approvals %}
+                <li>Chờ duyệt: <a class="underline" href="{% url 'core_admin:event_list' %}?status=PENDING">{{ event.name }}</a></li>
+            {% endfor %}
+            {% if pending_withdrawals %}
+                <li><a class="underline" href="{% url 'core_admin:finance' %}">{{ pending_withdrawals }} yêu cầu rút tiền đang chờ</a></li>
+            {% endif %}
+        </ul>
+    </div>
+    {% endif %}
 
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="px-6 py-4 border-b bg-gray-50 font-bold text-gray-700">

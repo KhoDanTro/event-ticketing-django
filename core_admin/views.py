@@ -11,6 +11,7 @@ from django.utils.dateparse import parse_datetime
 from django.views import View
 from django.views.generic import ListView
 
+from bookings.models import Ticket
 from events.forms import EventForm
 from events.models import Event
 from events.services import EventLifecycleService
@@ -36,25 +37,19 @@ class AdminBaseView(LoginRequiredMixin, UserPassesTestMixin):
 
 class AdminDashboardView(AdminBaseView, View):
     def get(self, request):
-        # Tính tổng doanh thu
-        total_revenue = PaymentTransaction.objects.filter(
-            status=PaymentTransaction.Status.SUCCESS).aggregate(Sum('amount'))['amount__sum'] or 0
-
         stats = {
+            'total_revenue': PaymentTransaction.objects.filter(
+                status=PaymentTransaction.Status.SUCCESS).aggregate(s=Sum('amount'))['s'] or 0,
+            'active_events_count': Event.objects.filter(status=Event.Status.PUBLISHED).count(),
+            'tickets_sold': Ticket.objects.exclude(status='CANCELLED').count(),
             'total_users': User.objects.count(),
-            'total_events': Event.objects.count(),
-            'pending_events': Event.objects.filter(status='PENDING').count(),
-            'total_revenue': total_revenue,
         }
-
-        pending_approvals = Event.objects.filter(status='PENDING').select_related('organizer').order_by('created_at')[:5]
-        pending_withdrawals = WithdrawalRequest.objects.filter(status='PENDING').count()
-
         return render(request, 'core_admin/dashboard.html', {
             'stats': stats,
-            'pending_approvals': pending_approvals,
-            'pending_withdrawals': pending_withdrawals,
-            'active_tab': 'dashboard'
+            'recent_events': Event.objects.select_related('organizer').order_by('-created_at')[:5],
+            'pending_approvals': Event.objects.filter(status=Event.Status.PENDING).order_by('created_at')[:5],
+            'pending_withdrawals': WithdrawalRequest.objects.filter(status=WithdrawalRequest.Status.PENDING).count(),
+            'active_tab': 'dashboard',
         })
 
 

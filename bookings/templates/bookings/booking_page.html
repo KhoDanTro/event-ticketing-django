@@ -1,5 +1,5 @@
 {% extends 'events/base.html' %}
-{% load humanize %}
+{% load humanize l10n %}
 
 {# ================================================================== #}
 {# Template: Trang Đặt Vé (Booking Page)                              #}
@@ -78,7 +78,7 @@
                                     class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center text-gray-500 hover:bg-gray-100 disabled:opacity-50"
                                     data-action="decrease"
                                     data-id="{{ ticket.id }}"
-                                    data-price="{{ ticket.price }}"
+                                    data-price="{{ ticket.price|unlocalize }}"
                                     data-name="{{ ticket.name }}"
                                     onclick="bookingManager.handleQtyChange(this)">
                                     -
@@ -97,7 +97,7 @@
                                     class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center text-indigo-600 hover:bg-indigo-50"
                                     data-action="increase"
                                     data-id="{{ ticket.id }}"
-                                    data-price="{{ ticket.price }}"
+                                    data-price="{{ ticket.price|unlocalize }}"
                                     data-name="{{ ticket.name }}"
                                     onclick="bookingManager.handleQtyChange(this)">
                                     +

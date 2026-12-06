@@ -47,3 +47,10 @@ class AdminPortalTests(TestCase):
         event = make_event(self.org, status=Event.Status.DRAFT)
         self.action(event, "delete")
         self.assertFalse(Event.objects.filter(pk=event.pk).exists())
+
+    def test_dashboard_counts(self):
+        event = make_event(self.org)
+        make_paid_order(make_user("buyer"), event, [(make_ticket_type(event), 2)])
+        stats = self.client.get("/portal/").context["stats"]
+        self.assertEqual(stats["active_events_count"], 1)
+        self.assertEqual(stats["tickets_sold"], 2)

@@ -66,3 +66,15 @@ class ScanTests(TestCase):
         resp = client.post("/bookings/api/process-scan/", json.dumps({"ticket_code": self.code}),
                            content_type="application/json")
         self.assertEqual(resp.status_code, 403)
+
+
+class TicketQrTests(TestCase):
+    def test_my_tickets_renders_inline_svg_qr(self):
+        org = make_user("org")
+        event = make_event(org)
+        buyer = make_user("buyer")
+        make_paid_order(buyer, event, [(make_ticket_type(event), 1)])
+        self.client.force_login(buyer)
+        resp = self.client.get("/bookings/my-tickets/")
+        self.assertContains(resp, "<svg", count=None)
+        self.assertNotContains(resp, "qrserver.com")

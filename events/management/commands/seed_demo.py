@@ -60,7 +60,7 @@ class Command(BaseCommand):
     help = "Tạo dữ liệu demo giả lập (người dùng, sự kiện, đơn hàng, vé, check-in)."
 
     def add_arguments(self, parser):
-        parser.add_argument("--customers", type=int, default=600)
+        parser.add_argument("--customers", type=int, default=3000)
         parser.add_argument("--seed", type=int, default=2026)
         parser.add_argument("--flush", action="store_true", help="Xóa dữ liệu sự kiện/đơn hàng cũ trước khi tạo")
 
@@ -100,6 +100,8 @@ class Command(BaseCommand):
             u.set_unusable_password()
         User.objects.bulk_create(customers)
         customers = list(User.objects.filter(username__startswith="khach"))
+        # Mức "trung thành" của từng khách theo phân phối Pareto: số ít khách mua rất nhiều
+        self.customer_weights = [rng.paretovariate(1.6) for _ in customers]
 
         # Sự kiện trải từ ~4 tháng trước đến ~2 tháng tới
         offsets = [-120, -95, -75, -60, -42, -28, -14, -5, 10, 25, 40, 60]
@@ -123,8 +125,8 @@ class Command(BaseCommand):
             n_tickets += t
 
         # Vài sự kiện ở các trạng thái khác để thử quy trình duyệt
-        for status, name in ((Event.Status.DRAFT, "Bản nháp: Hòa nhạc giao hưởng"),
-                             (Event.Status.PENDING, "Chờ duyệt: Lễ hội ẩm thực đường phố")):
+        for status, name in ((Event.Status.DRAFT, "Hòa nhạc giao hưởng mùa xuân"),
+                             (Event.Status.PENDING, "Lễ hội ẩm thực đường phố")):
             ev = Event.objects.create(
                 organizer=organizers[0], venue=venues[1], category=cats["Âm nhạc"], name=name,
                 location=venues[1].address, description="<p>Sự kiện demo.</p>",
@@ -157,7 +159,7 @@ class Command(BaseCommand):
         target_ratio = min(0.97, max(0.15, rng.gauss(0.35 + 0.6 * hot, 0.08)))
         elapsed_share = window / timedelta(days=45).total_seconds()
         target = int(capacity * target_ratio * elapsed_share ** 1.6)
-        target = min(target, 2500)  # giới hạn để lệnh chạy nhanh
+        target = min(target, 6000)  # giới hạn để lệnh chạy nhanh
 
         remaining = {t.id: t.total_quantity for t in types}
         weights = [1 / float(t.price) ** 0.6 for t in types]  # vé rẻ bán được nhiều hơn
@@ -178,15 +180,18 @@ class Command(BaseCommand):
             created = timezone.localtime(created).replace(hour=rng.choices(range(24), weights=HOUR_WEIGHTS)[0])
             if created > now:
                 created = now - timedelta(minutes=rng.randint(5, 600))
+            provider = rng.choices(["vnpay", "zalopay", "stripe"], weights=[55, 30, 15])[0]
+            # Giả định: thẻ quốc tế (Stripe) bị từ chối nhiều hơn ví điện tử
+            ok_rate = {"vnpay": 0.84, "zalopay": 0.89, "stripe": 0.71}[provider]
             roll = rng.random()
-            status = (PaymentTransaction.Status.SUCCESS if roll < 0.82 else
-                      PaymentTransaction.Status.FAILED if roll < 0.94 else PaymentTransaction.Status.PENDING)
+            status = (PaymentTransaction.Status.SUCCESS if roll < ok_rate else
+                      PaymentTransaction.Status.FAILED if roll < 0.97 else PaymentTransaction.Status.PENDING)
             if status == PaymentTransaction.Status.PENDING and created < now - timedelta(hours=1):
                 status = PaymentTransaction.Status.FAILED  # đơn bỏ dở lâu coi như hủy
-            buyer = rng.choice(customers)
+            buyer = rng.choices(customers, weights=self.customer_weights)[0]
             order = PaymentTransaction(
                 user=buyer, event=event, order_id=f"DEMO{event.id.hex[:4].upper()}{seq:05d}",
-                provider=rng.choices(["vnpay", "zalopay", "stripe"], weights=[55, 30, 15])[0],
+                provider=provider,
                 amount=tt.price * qty, status=status, created_at=created,
                 paid_at=created + timedelta(minutes=rng.randint(1, 8)) if status == "SUCCESS" else None,
             )
@@ -206,11 +211,14 @@ class Command(BaseCommand):
             OrderItem(order=o, ticket_type=tt, quantity=q, unit_price=tt.price) for o, tt, q in items])
 
         past = event.end_time < now
+        # Giả định tỷ lệ đến dự khác nhau theo loại sự kiện
+        show_rate = {"Workshop": 0.95, "Sân khấu": 0.92, "Âm nhạc": 0.9, "Thể thao": 0.87,
+                     "Hội thảo": 0.76}.get(event.category.name, 0.88)
         for order, tt, qty in items:
             if order.status != PaymentTransaction.Status.SUCCESS:
                 continue
             for _ in range(qty):
-                checked = past and rng.random() < 0.86
+                checked = past and rng.random() < show_rate
                 tickets.append(Ticket(
                     event=event, ticket_type=tt, order=order, user=order.user,
                     customer_name=order.user.get_full_name(), customer_email=order.user.email,

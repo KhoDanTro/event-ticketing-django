@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
@@ -6,7 +6,8 @@
     
     <title>{% block title %}TTicket - Mua bán vé sự kiện{% endblock %}</title>
     
-    <script src="https://cdn.tailwindcss.com"></script>
+    {# CSS Tailwind build sẵn (frontend/: npm run build), không dùng Play CDN #}
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <style>

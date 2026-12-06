@@ -1,4 +1,5 @@
 {% extends "events/base.html" %}
+{% load ticket_tags %}
 
 {# ================================================================== #}
 {# Template: Ví vé của tôi (Customer Tickets)                         #}
@@ -12,7 +13,6 @@
 {% block title %}Vé của tôi{% endblock %}
 
 {% block content %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
     <div class="flex justify-between items-center mb-8">
@@ -81,9 +81,8 @@
                                 </div>
                             {% else %}
                                 <p class="text-sm text-gray-500 mb-2">Đưa mã này cho nhân viên soát vé</p>
-                                <div class="qr-code-container bg-white p-2 border border-gray-200 rounded-lg shadow-sm inline-block transform group-hover:scale-105 transition-transform" 
-                                     id="qr-{{ ticket.ticket_code }}" 
-                                     data-code="{{ ticket.ticket_code }}">
+                                <div class="bg-white p-2 border border-gray-200 rounded-lg shadow-sm inline-block transform group-hover:scale-105 transition-transform">
+                                    {% qr_svg ticket.ticket_code 128 %}
                                 </div>
                             {% endif %}
 
@@ -140,50 +139,4 @@
     {% endif %}
 </div>
 
-<script>
-    /**
-     * QR Code Manager Module
-     * Tự động tạo mã QR cho các phần tử có class .qr-code-container
-     */
-    const qrCodeManager = (function() {
-        /**
-         * Khởi tạo và render QR Code cho danh sách vé
-         */
-        function init() {
-            const containers = document.querySelectorAll('.qr-code-container');
-            containers.forEach(generateQR);
-        }
-
-        /**
-         * Tạo mã QR cụ thể cho một container
-         * @param {HTMLElement} container - Phần tử chứa mã QR
-         */
-        function generateQR(container) {
-            const code = container.dataset.code;
-            if (!code) return;
-            
-            // Xóa nội dung cũ để tránh render trùng
-            container.innerHTML = "";
-            
-            try {
-                new QRCode(container, {
-                    text: code,
-                    width: 128,
-                    height: 128,
-                    colorDark : "#000000",
-                    colorLight : "#ffffff",
-                    correctLevel : QRCode.CorrectLevel.M
-                });
-            } catch (error) {
-                console.error("Lỗi tạo QR code:", error);
-                container.innerText = "Lỗi QR";
-            }
-        }
-
-        return { init };
-    })();
-
-    // Khởi chạy khi DOM sẵn sàng
-    document.addEventListener("DOMContentLoaded", qrCodeManager.init);
-</script>
 {% endblock %}

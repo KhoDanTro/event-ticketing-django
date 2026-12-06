@@ -9,3 +9,4 @@ staticfiles/
 .test_media/
 .ruff_cache/
 .ipynb_checkpoints/
+node_modules/

@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Cài thư viện
+        run: pip install -r requirements.txt ruff
+
+      - name: Kiểm tra code style (ruff)
+        run: ruff check .
+
+      - name: Chạy test
+        run: python manage.py test
+
+      - name: Kiểm tra cấu hình triển khai
+        env:
+          DJANGO_DEBUG: "0"
+          DJANGO_SECRET_KEY: ci-only-${{ github.run_id }}-not-a-real-secret-key-0123456789abcdef
+          DJANGO_ALLOWED_HOSTS: example.com
+        run: python manage.py check --deploy --fail-level ERROR
+
+      - name: Kiểm tra migration đã đủ
+        env:
+          DJANGO_DEBUG: "1"
+        run: python manage.py makemigrations --check --dry-run

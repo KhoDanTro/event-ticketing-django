@@ -1,0 +1,111 @@
+{# Template: Thanh bên trang quản lý của Organizer (Sidebar) #}
+{# Context: event, active_tab #}
+
+<aside class="w-64 bg-slate-900 text-slate-300 flex-shrink-0 hidden md:flex flex-col min-h-screen justify-between">
+    
+    <div>
+        <div class="p-4 border-b border-slate-700">
+            <h2 class="text-xs uppercase tracking-wider font-bold text-slate-500">Organizer Center</h2>
+            
+            {% if event %}
+                <a href="{% url 'events:organizer_center' event.id %}" class="block mt-1 hover:text-white transition">
+                    <p class="text-white font-bold text-lg truncate" title="{{ event.name }}">{{ event.name }}</p>
+                </a>
+                
+                <div class="mt-2">
+                    {% if event.status == 'DRAFT' %}
+                        <span class="px-2 py-1 text-xs font-semibold rounded bg-gray-700 text-gray-300">Nháp</span>
+                    {% elif event.status == 'PENDING' %}
+                        <span class="px-2 py-1 text-xs font-semibold rounded bg-yellow-600 text-white">Chờ duyệt</span>
+                    {% elif event.status == 'PUBLISHED' %}
+                        <span class="px-2 py-1 text-xs font-semibold rounded bg-green-600 text-white">Đang bán</span>
+                    {% elif event.status == 'CANCELED' %}
+                        <span class="px-2 py-1 text-xs font-semibold rounded bg-red-600 text-white">Đã hủy</span>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="block mt-1">
+                    <p class="text-white font-bold text-lg">Dashboard</p>
+                </div>
+            {% endif %}
+        </div>
+        
+        <nav class="mt-4 px-2 space-y-1">
+            {% if event %}
+            
+            <a href="{% url 'events:organizer_center' event.id %}" 
+               class="group flex items-center px-2 py-3 text-sm font-medium rounded-md transition-colors 
+               {% if active_tab == 'info' %}bg-indigo-600 text-white shadow-md{% else %}hover:bg-slate-800 hover:text-white{% endif %}">
+                <svg class="mr-3 h-5 w-5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+                Thông tin sự kiện
+            </a>
+
+            <a href="{% url 'events:organizer_tickets' event.id %}" 
+               class="group flex items-center px-2 py-3 text-sm font-medium rounded-md transition-colors 
+               {% if active_tab == 'tickets' %}bg-indigo-600 text-white shadow-md{% else %}hover:bg-slate-800 hover:text-white{% endif %}">
+                <svg class="mr-3 h-5 w-5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                </svg>
+                Loại vé & Sơ đồ
+            </a>
+
+            <a href="{% url 'events:organizer_event_settings' event.id %}" 
+               class="group flex items-center px-2 py-3 text-sm font-medium rounded-md transition-colors 
+               {% if active_tab == 'settings' %}bg-indigo-600 text-white shadow-md{% else %}hover:bg-slate-800 hover:text-white{% endif %}">
+                <svg class="mr-3 h-5 w-5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                Cài đặt & Gửi duyệt
+            </a>
+
+            <a href="{% url 'events:organizer_staff' event.id %}" 
+               class="group flex items-center px-2 py-3 text-sm font-medium rounded-md transition-colors 
+               {% if active_tab == 'staff' %}bg-indigo-600 text-white shadow-md{% else %}hover:bg-slate-800 hover:text-white{% endif %}">
+                <svg class="mr-3 h-5 w-5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+                Thành viên
+            </a>
+
+            <a href="{% url 'reports:event_dashboard' event.id %}" 
+               class="group flex items-center px-2 py-3 text-sm font-medium rounded-md transition-colors 
+               {% if active_tab == 'report' %}bg-indigo-600 text-white shadow-md{% else %}hover:bg-slate-800 hover:text-white{% endif %}">
+                <svg class="mr-3 h-5 w-5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                Báo cáo doanh thu
+            </a>
+            
+            <a href="{% url 'bookings:scanner' %}" target="_blank" 
+               class="group flex items-center px-2 py-3 text-sm font-medium rounded-md transition-colors hover:bg-slate-800 hover:text-white mt-4 border border-slate-700 border-dashed">
+                <svg class="mr-3 h-5 w-5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+                Check-in Staff
+            </a>
+            {% endif %}
+        </nav>
+    </div>
+
+    <div class="p-4 border-t border-slate-700 space-y-3">
+        {% if event and event.status == 'DRAFT' %}
+        <form action="{% url 'events:organizer_event_settings' event.id %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="publish">
+            <button type="submit" class="w-full flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none transition-colors">
+                Gửi duyệt sự kiện
+            </button>
+        </form>
+        {% endif %}
+
+        <a href="{% url 'events:my_events' %}" class="flex items-center justify-center w-full px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition-colors hover:bg-slate-800 rounded-lg border border-slate-700">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+            Quay lại danh sách
+        </a>
+    </div>
+</aside>

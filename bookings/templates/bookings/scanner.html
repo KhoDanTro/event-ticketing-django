@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Máy Soát Vé Sự Kiện</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #222; color: #fff; margin: 0; padding: 20px; }
+        h2 { margin-top: 20px; color: #ffd700; }
+        
+        #reader { width: 100%; max-width: 500px; margin: 20px auto; border: 2px solid #555; }
+        
+        #result-box {
+            margin: 20px auto; width: 90%; max-width: 400px;
+            padding: 20px; border-radius: 10px; display: none;
+        }
+        .success { background-color: #28a745; border: 3px solid #1e7e34; }
+        .error { background-color: #dc3545; border: 3px solid #bd2130; }
+        
+        .status-text { font-size: 24px; font-weight: bold; margin-bottom: 10px; display: block;}
+        .customer-info { font-size: 16px; opacity: 0.9; }
+        
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; margin-top: 15px; background: #28a745; color: white; border: none; border-radius: 5px; }
+        button:hover { background: #218838; }
+        
+        .debug-info { background: #444; padding: 10px; margin: 10px auto; max-width: 500px; border-radius: 5px; font-size: 12px; text-align: left; max-height: 150px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <h2>📷 CỔNG SOÁT VÉ</h2>
+    
+    <div id="reader"></div>
+
+    <div id="result-box">
+        <span id="status-text" class="status-text"></span>
+        <div id="customer-info" class="customer-info"></div>
+        <button onclick="resumeScan()">Quét người tiếp theo</button>
+    </div>
+
+    <!-- Debug info -->
+    <div id="debug-info" class="debug-info"></div>
+
+    <audio id="beep-ok" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+    <audio id="beep-error" src="https://www.soundjay.com/buttons/sounds/beep-02.mp3"></audio>
+
+    <script>
+        // Cấu hình API
+        const API_BASE_URL = 'http://127.0.0.1:8000';
+        const API_ENDPOINT = '/bookings/api/process-scan/';
+        
+        let html5QrcodeScanner;
+
+        function onScanSuccess(decodedText, decodedResult) {
+            // 1. Tạm dừng quét để xử lý
+            html5QrcodeScanner.pause();
+
+            // 2. Tạo URL đầy đủ (không cần query parameter)
+            const fullUrl = `${API_BASE_URL}${API_ENDPOINT}`;
+            
+            // Debug log
+            logDebug(`🔍 Quét mã: ${decodedText}`);
+            logDebug(`📡 Đang gọi API: ${fullUrl}`);
+
+            // 3. Gọi API kiểm tra với POST + JSON body
+            fetch(fullUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    ticket_code: decodedText
+                }),
+                credentials: 'include' // Gửi cookie để xác thực
+            })
+                .then(response => {
+                    logDebug(`📥 Status: ${response.status} ${response.statusText}`);
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    logDebug(`✅ Phản hồi: ${JSON.stringify(data)}`);
+                    
+                    const box = document.getElementById('result-box');
+                    const statusText = document.getElementById('status-text');
+                    const infoText = document.getElementById('customer-info');
+                    
+                    // Hiển thị hộp kết quả
+                    box.style.display = 'block';
+                    
+                    if (data.success) {
+                        // ✅ Hợp lệ
+                        box.className = 'success';
+                        statusText.innerText = "✅ " + data.message;
+                        infoText.innerHTML = `
+                            <strong>Khách:</strong> ${data.customer}<br>
+                            <strong>Loại vé:</strong> ${data.type}<br>
+                            <strong>Chỗ ngồi:</strong> ${data.seat}<br>
+                            <strong>Check-in:</strong> ${data.checkin_time}
+                        `;
+                        document.getElementById('beep-ok').play().catch(() => {});
+                    } else {
+                        // ❌ Lỗi
+                        box.className = 'error';
+                        statusText.innerHTML = "⛔ " + data.message;
+                        infoText.innerText = data.customer ? "Khách: " + data.customer : data.error || "Không xác định";
+                        document.getElementById('beep-error').play().catch(() => {});
+                    }
+                })
+                .catch(err => {
+                    logDebug(`❌ Lỗi: ${err.message}`);
+                    
+                    const box = document.getElementById('result-box');
+                    const statusText = document.getElementById('status-text');
+                    const infoText = document.getElementById('customer-info');
+                    
+                    box.style.display = 'block';
+                    box.className = 'error';
+                    statusText.innerText = "⚠️ LỖI KẾT NỐI SERVER";
+                    infoText.innerHTML = `
+                        <strong>Chi tiết:</strong> ${err.message}<br><br>
+                        <strong>Kiểm tra:</strong><br>
+                        ✓ Server đã chạy chưa? (${API_BASE_URL})<br>
+                        ✓ Đường dẫn API đúng chưa?<br>
+                        ✓ CORS đã bật chưa?
+                    `;
+                    
+                    document.getElementById('beep-error').play().catch(() => {});
+                });
+        }
+
+        function resumeScan() {
+            document.getElementById('result-box').style.display = 'none';
+            html5QrcodeScanner.resume();
+        }
+
+        function logDebug(message) {
+            const debugBox = document.getElementById('debug-info');
+            const time = new Date().toLocaleTimeString();
+            debugBox.innerHTML = `<div>[${time}] ${message}</div>` + debugBox.innerHTML;
+        }
+
+        // Khởi động Camera ngay khi load trang
+        window.addEventListener('DOMContentLoaded', () => {
+            logDebug(`🚀 Khởi động scanner...`);
+            logDebug(`🔗 API Server: ${API_BASE_URL}`);
+            
+            html5QrcodeScanner = new Html5QrcodeScanner("reader", { 
+                fps: 10, 
+                qrbox: 250,
+                aspectRatio: 1.0
+            });
+            html5QrcodeScanner.render(onScanSuccess);
+        });
+    </script>
+</body>
+</html>

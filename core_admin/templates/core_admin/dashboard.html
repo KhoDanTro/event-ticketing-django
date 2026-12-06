@@ -1,0 +1,51 @@
+{% extends "core_admin/base_admin.html" %}
+{% load humanize %}
+
+{# Template: Trang Dashboard (Con) - Kế thừa từ base_admin.html #}
+
+{% block title %}Dashboard Quản trị{% endblock %}
+
+{% block admin_content %}
+    <div class="mb-8">
+        <h2 class="text-2xl font-bold text-gray-800">Tổng quan hệ thống</h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-indigo-500">
+            <p class="text-gray-400 text-xs uppercase">Doanh thu</p>
+            <h3 class="text-2xl font-bold">{{ stats.total_revenue|default:"0"|intcomma }} ₫</h3>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-emerald-500">
+            <p class="text-gray-400 text-xs uppercase">Sự kiện</p>
+            <h3 class="text-2xl font-bold">{{ stats.active_events_count|default:"0" }}</h3>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-amber-500">
+            <p class="text-gray-400 text-xs uppercase">Vé đã bán</p>
+            <h3 class="text-2xl font-bold">{{ stats.tickets_sold|default:"0" }}</h3>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-500">
+            <p class="text-gray-400 text-xs uppercase">Thành viên</p>
+            <h3 class="text-2xl font-bold">{{ stats.total_users|default:"0" }}</h3>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="px-6 py-4 border-b bg-gray-50 font-bold text-gray-700">
+            Sự kiện gần đây
+        </div>
+        <div class="p-6">
+            <ul>
+                {% for event in recent_events %}
+                    <li class="mb-2 border-b pb-2 last:border-0">
+                        <span class="font-bold">{{ event.name }}</span> - {{ event.start_time|date:"d/m/Y" }}
+                    </li>
+                {% empty %}
+                    <li class="text-gray-400 italic">Chưa có dữ liệu</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+{% endblock %}

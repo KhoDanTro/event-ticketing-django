@@ -1,0 +1,23 @@
+<div class="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col">
+    <div class="h-40 bg-gray-200 relative">
+        {% if event.banner %}
+            <img src="{{ event.banner.url }}" alt="{{ event.name }}" class="w-full h-full object-cover">
+        {% else %}
+            <div class="w-full h-full flex items-center justify-center text-gray-400">No Image</div>
+        {% endif %}
+        <span class="absolute top-2 right-2 px-2 py-1 rounded text-xs font-bold 
+            {% if event.status == 'PUBLISHED' %}bg-green-100 text-green-800
+            {% elif event.status == 'DRAFT' %}bg-gray-100 text-gray-800
+            {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+            {{ event.get_status_display }}
+        </span>
+    </div>
+    <div class="p-4 flex-1">
+        <h3 class="text-lg font-bold text-gray-900 truncate">{{ event.name }}</h3>
+        <p class="text-sm text-gray-500 mt-1">{{ event.start_time|date:"H:i d/m/Y" }}</p>
+    </div>
+    <div class="p-4 border-t border-gray-100 bg-gray-50 flex justify-between">
+        <a href="{% url 'events:organizer_center' event.id %}" class="text-indigo-600 font-medium text-sm hover:text-indigo-800">Quản lý</a>
+        <a href="{% url 'events:event_update' event.id %}" class="text-gray-500 font-medium text-sm hover:text-gray-700">Sửa</a>
+    </div>
+</div>

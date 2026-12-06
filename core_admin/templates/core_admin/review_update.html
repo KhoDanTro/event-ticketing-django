@@ -1,0 +1,92 @@
+{% extends "core_admin/base_admin.html" %}
+
+{# Template: Trang so sánh và duyệt thông tin cập nhật sự kiện #}
+{# Context: event (Sự kiện gốc), comparison_list (Danh sách thay đổi: field, old, new) #}
+
+{% block title %}Duyệt cập nhật: {{ event.name }}{% endblock %}
+
+{% block admin_content %}
+<div class="container mx-auto max-w-5xl">
+    
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Duyệt thay đổi thông tin</h1>
+            <p class="text-gray-500 text-sm mt-1">Sự kiện: <span class="font-semibold">{{ event.name }}</span></p>
+        </div>
+        <a href="{% url 'core_admin:event_list' %}" class="flex items-center text-gray-500 hover:text-indigo-600 transition-colors font-medium">
+            <svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+            Quay lại danh sách
+        </a>
+    </div>
+    
+    <div class="bg-white shadow-lg rounded-xl overflow-hidden border border-gray-200">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider w-1/6">Trường thông tin</th>
+                        <th class="p-4 text-xs font-bold text-red-600 uppercase tracking-wider w-5/12 border-l border-gray-200">Dữ liệu hiện tại</th>
+                        <th class="p-4 text-xs font-bold text-green-600 uppercase tracking-wider w-5/12 border-l border-gray-200">Dữ liệu mới (Yêu cầu)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for item in comparison_list %}
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="p-4 font-bold text-gray-800 capitalize align-top bg-gray-50/50">
+                            {{ item.field }}
+                        </td>
+                        
+                        <td class="p-4 text-gray-600 break-words align-top border-l border-gray-100">
+                            {% if item.old %}
+                                {{ item.old|linebreaksbr }}
+                            {% else %}
+                                <span class="text-gray-300 italic">(Trống)</span>
+                            {% endif %}
+                        </td>
+                        
+                        <td class="p-4 text-gray-800 break-words align-top border-l border-gray-100 bg-green-50/30">
+                            {% if item.new %}
+                                <div class="text-green-700 font-medium">
+                                    {{ item.new|linebreaksbr }}
+                                </div>
+                            {% else %}
+                                <span class="text-gray-300 italic">(Xóa dữ liệu)</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="p-8 text-center text-gray-500 italic">
+                            Không tìm thấy dữ liệu thay đổi nào.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="p-6 bg-gray-50 border-t border-gray-200 flex justify-between items-center">
+            <div class="text-sm text-gray-500">
+                <span class="font-bold">Lưu ý:</span> Hành động này không thể hoàn tác.
+            </div>
+            
+            <form method="POST" class="flex gap-4">
+                {% csrf_token %}
+                
+                <button name="action" value="reject" 
+                        class="px-5 py-2.5 bg-white border border-red-300 text-red-600 rounded-lg hover:bg-red-50 hover:border-red-400 font-semibold transition-all shadow-sm flex items-center"
+                        onclick="return confirm('Bạn có chắc chắn muốn từ chối các thay đổi này? Organizer sẽ nhận được thông báo.')">
+                    <svg class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    Từ chối
+                </button>
+                
+                <button name="action" value="approve" 
+                        class="px-5 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold shadow-md hover:shadow-lg transition-all flex items-center">
+                    <svg class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                    Chấp thuận thay đổi
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

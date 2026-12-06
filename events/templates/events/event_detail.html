@@ -1,0 +1,197 @@
+{% extends 'events/base.html' %}
+{% load humanize %}
+
+{# Template: Trang chi tiết sự kiện (Public) #}
+{# Context: event, min_price #}
+
+{% block title %}{{ event.name }} | TTicket{% endblock %}
+
+{% block content %}
+
+<div class="bg-[#0b0b0b] min-h-[600px] flex items-center justify-center py-12 relative overflow-hidden">
+    
+    <div class="absolute top-0 left-1/4 w-96 h-96 bg-emerald-600/20 rounded-full blur-[128px] pointer-events-none"></div>
+    <div class="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-[128px] pointer-events-none"></div>
+
+    <div class="relative z-10 container max-w-6xl mx-auto px-4">
+        <div class="bg-[#1f1f1f] rounded-3xl shadow-2xl overflow-hidden flex flex-col-reverse md:flex-row border border-gray-800 md:h-[480px]">
+            
+            <div class="w-full md:w-[450px] p-8 md:p-10 flex flex-col relative flex-shrink-0">
+                
+                <div class="hidden md:block absolute top-1/2 -right-6 w-12 h-12 bg-[#0b0b0b] rounded-full z-20 transform -translate-y-1/2 border-4 border-[#1f1f1f]"></div>
+
+                <div class="mb-6">
+                    {% if event.is_sales_paused %}
+                        <span class="inline-flex items-center px-3 py-1 rounded text-[11px] font-bold uppercase tracking-wider bg-gray-700 text-gray-300">
+                            Tạm ngưng
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center px-3 py-1 rounded text-[11px] font-bold uppercase tracking-wider bg-emerald-500 text-white animate-pulse">
+                            Đang mở bán
+                        </span>
+                    {% endif %}
+                </div>
+
+                <h1 class="text-2xl md:text-3xl font-extrabold text-white leading-tight mb-4 uppercase line-clamp-3" title="{{ event.name }}">
+                    {{ event.name }}
+                </h1>
+
+                <div class="space-y-4 text-gray-300 mb-6">
+                    <div class="flex items-start gap-3">
+                        <svg class="w-5 h-5 text-gray-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        <div>
+                            <p class="font-bold text-white">{{ event.start_time|date:"H:i" }}</p>
+                            <p class="text-sm">{{ event.start_time|date:"l, d/m/Y" }}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-3">
+                        <svg class="w-5 h-5 text-gray-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <div>
+                            <p class="font-bold text-white line-clamp-1" title="{{ event.venue.name|default:event.location }}">
+                                {{ event.venue.name|default:event.location }}
+                            </p>
+                            <p class="text-xs text-gray-500 line-clamp-1" title="{{ event.venue.address }}">
+                                {{ event.venue.address }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-auto pt-6 border-t border-gray-700/50">
+                    <p class="text-gray-500 text-xs mb-1">Giá vé từ:</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-2xl font-bold text-emerald-400">
+                            {{ min_price|intcomma }} đ
+                        </span>
+                        
+                        {% if not event.is_sales_paused %}
+                            <a href="{% url 'bookings:create' event.id %}" class="group inline-flex items-center justify-center px-6 py-2.5 bg-white text-black font-bold rounded-full hover:bg-emerald-400 transition-all duration-300 shadow-lg hover:shadow-emerald-500/20">
+                                Mua vé ngay
+                                <svg class="w-4 h-4 ml-1 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                            </a>
+                        {% else %}
+                            <button disabled class="px-6 py-2.5 bg-gray-700 text-gray-500 font-bold rounded-full cursor-not-allowed border border-gray-600">
+                                Tạm ngưng
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-1 relative bg-gray-800 h-64 md:h-auto group">
+                {% if event.banner %}
+                    <img src="{{ event.banner.url }}" alt="{{ event.name }}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+                {% elif event.poster %}
+                    <img src="{{ event.poster.url }}" alt="{{ event.name }}" class="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105">
+                {% else %}
+                    <div class="w-full h-full flex items-center justify-center bg-gray-800 text-gray-700 font-bold text-6xl select-none">
+                        {{ event.name|slice:":1" }}
+                    </div>
+                {% endif %}
+                
+                <div class="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#1f1f1f] to-transparent md:block hidden pointer-events-none"></div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="border-b border-gray-200 sticky top-16 bg-white z-40 shadow-sm opacity-95 backdrop-blur-sm">
+    <div class="max-w-6xl mx-auto px-4">
+        <nav class="-mb-px flex space-x-8 overflow-x-auto no-scrollbar">
+            <a href="#about" class="border-emerald-500 text-emerald-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors">Giới thiệu</a>
+            <a href="#schedule" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors">Lịch & Sơ đồ</a>
+            <a href="#organizer" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors">Ban tổ chức</a>
+        </nav>
+    </div>
+</div>
+
+<div class="bg-gray-50 min-h-screen py-10">
+    <div class="max-w-6xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <div class="lg:col-span-2 space-y-8">
+            
+            <div id="about" class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 md:p-8 scroll-mt-32">
+                <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                    <span class="w-1.5 h-6 bg-emerald-500 rounded-full mr-3"></span>
+                    Giới thiệu sự kiện
+                </h2>
+                <div class="prose prose-emerald max-w-none text-gray-600 leading-relaxed">
+                    {{ event.description|safe|default:"<p class='italic text-gray-400'>Chưa có mô tả chi tiết cho sự kiện này.</p>" }}
+                </div>
+            </div>
+
+            <div id="schedule" class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 md:p-8 scroll-mt-32">
+                <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                    <span class="w-1.5 h-6 bg-emerald-500 rounded-full mr-3"></span>
+                    Sơ đồ & Lịch diễn
+                </h2>
+                
+                {% if event.seat_map %}
+                <div class="mb-6">
+                    <p class="text-sm text-gray-500 mb-2">Sơ đồ ghế ngồi:</p>
+                    <div class="rounded-lg overflow-hidden border border-gray-200 cursor-zoom-in group relative shadow-inner" 
+                         onclick="window.open('{{ event.seat_map.url }}', '_blank')">
+                        <img src="{{ event.seat_map.url }}" alt="Sơ đồ ghế ngồi" class="w-full h-auto transition-transform duration-300 group-hover:scale-105">
+                        <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            <span class="text-white font-bold bg-black/60 px-4 py-2 rounded-full backdrop-blur-sm flex items-center">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                Nhấn để phóng to
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="bg-emerald-50 rounded-lg p-4 border border-emerald-100 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-emerald-900 uppercase text-sm tracking-wide">Thời gian khai diễn</p>
+                        <p class="text-sm text-emerald-700 mt-1">{{ event.start_time|date:"l, d/m/Y" }}</p>
+                    </div>
+                    <span class="text-3xl font-black text-emerald-600">{{ event.start_time|date:"H:i" }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-1">
+            <div class="sticky top-32 space-y-6">
+                
+                <div id="organizer" class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 text-center scroll-mt-32">
+                    <div class="w-24 h-24 mx-auto bg-gray-100 rounded-full flex items-center justify-center text-3xl font-bold text-gray-400 mb-4 overflow-hidden border-4 border-gray-50">
+                        {% if event.organizer.profile.avatar %}
+                             <img src="{{ event.organizer.profile.avatar.url }}" alt="{{ event.organizer.username }}" class="w-full h-full object-cover">
+                        {% else %}
+                             {{ event.organizer.username|slice:":1"|upper }}
+                        {% endif %}
+                    </div>
+                    <h3 class="font-bold text-gray-900 text-lg">{{ event.organizer.first_name|default:event.organizer.username }}</h3>
+                    <span class="inline-block px-3 py-1 bg-gray-100 text-gray-500 text-xs rounded-full font-medium mb-4 mt-2">
+                        Ban tổ chức
+                    </span>
+                    <button class="w-full border border-gray-300 text-gray-700 py-2.5 rounded-lg text-sm font-medium hover:bg-gray-50 hover:text-emerald-600 transition-colors">
+                        Xem hồ sơ
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="h-32 bg-gray-200 flex items-center justify-center text-gray-400 text-sm relative">
+                        <svg class="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span class="sr-only">Bản đồ</span>
+                    </div>
+                    <div class="p-5">
+                        <p class="font-bold text-gray-900 text-sm">{{ event.venue.name }}</p>
+                        <p class="text-xs text-gray-500 mt-1 leading-relaxed">{{ event.venue.address }}</p>
+                        
+                        <a href="https://www.google.com/maps/search/?api=1&query={{ event.venue.address }}" target="_blank" class="flex items-center text-emerald-600 text-xs font-bold mt-3 hover:underline">
+                            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                            Chỉ đường trên Google Maps
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

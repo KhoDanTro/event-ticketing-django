@@ -1,0 +1,173 @@
+{% extends 'events/base.html' %}
+{% load humanize %}
+{% load static %}
+
+{# Template: Trang chủ (Homepage) #}
+{# Context: events, categories, current_category #}
+
+{% block content %}
+
+<div class="mb-12 mt-6 px-4">
+    <div class="container mx-auto">
+        <div class="relative rounded-3xl overflow-hidden bg-gray-900 h-[300px] md:h-[400px] flex items-center shadow-2xl">
+            <img src="https://images.unsplash.com/photo-1459749411177-047381bb908a?q=80&w=2070&auto=format&fit=crop" 
+                 class="absolute inset-0 w-full h-full object-cover opacity-50" 
+                 alt="Concert Background">
+            
+            <div class="relative z-10 px-8 md:px-16 max-w-4xl animate-fade-in-up">
+                <span class="inline-block py-1 px-3 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold uppercase tracking-wider mb-4">
+                    Nền tảng bán vé hàng đầu
+                </span>
+                <h1 class="text-3xl md:text-5xl lg:text-6xl font-extrabold text-white mb-6 leading-tight">
+                    Săn vé sự kiện đỉnh cao <br> cùng <span class="text-emerald-400">TTicket</span>
+                </h1>
+                <p class="text-gray-200 text-lg md:text-xl mb-8 max-w-2xl font-light">
+                    Hàng ngàn sự kiện âm nhạc, hội thảo và giải trí hấp dẫn đang chờ bạn khám phá. Đặt vé ngay hôm nay!
+                </p>
+                <a href="#events" class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-gray-900 bg-white hover:bg-emerald-50 transition-colors">
+                    Khám phá ngay
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="events" class="container mx-auto px-4 pb-20">
+    
+    <div class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <h2 class="text-2xl font-bold text-gray-900 flex items-center">
+            <span class="w-2 h-8 bg-emerald-500 rounded-full mr-3"></span>
+            Sự kiện nổi bật
+        </h2>
+        
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+            <a href="{% url 'events:home' %}" 
+               class="px-5 py-2 rounded-full border transition-all font-medium 
+               {% if not current_category %}bg-emerald-600 text-white border-emerald-600 shadow-md{% else %}bg-white text-gray-600 border-gray-200 hover:border-emerald-500 hover:text-emerald-600{% endif %}">
+                Tất cả
+            </a>
+            {% for cat in categories %}
+            <a href="?category={{ cat.id }}" 
+               class="px-5 py-2 rounded-full border transition-all font-medium 
+               {% if current_category == cat.id %}bg-emerald-600 text-white border-emerald-600 shadow-md{% else %}bg-white text-gray-600 border-gray-200 hover:border-emerald-500 hover:text-emerald-600{% endif %}">
+                {{ cat.name }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        {% for event in events %}
+        <a href="{% url 'events:event_detail' event.id %}" class="group block bg-white rounded-2xl shadow-sm hover:shadow-xl border border-gray-100 overflow-hidden transition-all duration-300 h-full flex flex-col">
+            
+            <div class="relative aspect-[3/4] overflow-hidden bg-gray-100">
+                {% if event.poster %}
+                    <img src="{{ event.poster.url }}" alt="{{ event.name }}" loading="lazy" class="w-full h-full object-cover transform group-hover:scale-110 transition duration-700">
+                {% elif event.banner %}
+                    <img src="{{ event.banner.url }}" alt="{{ event.name }}" loading="lazy" class="w-full h-full object-cover transform group-hover:scale-110 transition duration-700">
+                {% else %}
+                    <div class="w-full h-full flex items-center justify-center bg-emerald-50 text-emerald-300 font-bold text-6xl">
+                        {{ event.name|slice:":1" }}
+                    </div>
+                {% endif %}
+
+                <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60"></div>
+                
+                <div class="absolute top-3 left-3 bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-center shadow-sm">
+                    <span class="block text-xs font-bold text-red-500 uppercase">{{ event.start_time|date:"M" }}</span>
+                    <span class="block text-xl font-bold text-gray-900 leading-none">{{ event.start_time|date:"d" }}</span>
+                </div>
+                
+                {% if event.is_sales_paused %}
+                    <div class="absolute top-3 right-3 bg-gray-900/80 text-white text-xs font-bold px-2 py-1 rounded">
+                        Tạm ngưng
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="p-5 flex flex-col flex-grow">
+                <h3 class="text-lg font-bold text-gray-900 leading-snug mb-2 group-hover:text-emerald-600 transition-colors line-clamp-2" title="{{ event.name }}">
+                    {{ event.name }}
+                </h3>
+                
+                <div class="mt-auto pt-3 border-t border-gray-50 space-y-2">
+                    <div class="flex items-center text-gray-500 text-xs font-medium">
+                        <svg class="w-4 h-4 mr-2 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        {{ event.start_time|date:"H:i - l, d/m/Y" }}
+                    </div>
+
+                    <div class="flex items-center text-gray-500 text-xs font-medium">
+                         <svg class="w-4 h-4 mr-2 text-emerald-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span class="line-clamp-1">
+                            {{ event.venue.name|default:event.location|default:"Đang cập nhật" }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </a>
+        {% empty %}
+        <div class="col-span-full py-16 text-center bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
+            <svg class="mx-auto h-12 w-12 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <p class="mt-4 text-lg text-gray-500 font-medium">Chưa tìm thấy sự kiện nào phù hợp.</p>
+            <a href="{% url 'events:home' %}" class="mt-2 inline-block text-emerald-600 hover:underline">Xóa bộ lọc</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if events.has_next %}
+    <div class="mt-16 text-center">
+        <a href="?page={{ events.next_page_number }}{% if current_category %}&category={{ current_category }}{% endif %}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" 
+           class="inline-block px-8 py-3 rounded-full border-2 border-emerald-600 text-emerald-600 font-bold hover:bg-emerald-600 hover:text-white transition-all duration-300 shadow-sm hover:shadow-md transform hover:-translate-y-1">
+            Xem thêm sự kiện
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="bg-white py-16 border-t border-gray-100">
+    <div class="container mx-auto px-4">
+        <h2 class="text-2xl font-bold text-gray-900 mb-8 flex items-center">
+            <span class="w-2 h-8 bg-purple-600 rounded-full mr-3"></span>
+            Khám phá theo địa điểm
+        </h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <a href="?location=Hồ Chí Minh" class="relative h-64 rounded-2xl overflow-hidden group cursor-pointer shadow-md">
+                <img src="{% static 'others/HCM.jpg' %}" alt="Hồ Chí Minh" loading="lazy" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                <div class="absolute bottom-5 left-5">
+                    <p class="text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">Sôi động</p>
+                    <h3 class="text-white font-bold text-2xl group-hover:translate-x-2 transition-transform">Tp. Hồ Chí Minh</h3>
+                </div>
+            </a>
+
+            <a href="?location=Hà Nội" class="relative h-64 rounded-2xl overflow-hidden group cursor-pointer shadow-md">
+                <img src="{% static 'others/HN.jpg' %}" alt="Hà Nội" loading="lazy" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                <div class="absolute bottom-5 left-5">
+                    <p class="text-purple-400 text-xs font-bold uppercase tracking-wider mb-1">Thủ đô</p>
+                    <h3 class="text-white font-bold text-2xl group-hover:translate-x-2 transition-transform">Hà Nội</h3>
+                </div>
+            </a>
+
+            <a href="?location=Đà Nẵng" class="relative h-64 rounded-2xl overflow-hidden group cursor-pointer shadow-md">
+                <img src="{% static 'others/ĐN.jpg' %}" alt="Đà Nẵng" loading="lazy" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                <div class="absolute bottom-5 left-5">
+                    <p class="text-blue-400 text-xs font-bold uppercase tracking-wider mb-1">Đáng sống</p>
+                    <h3 class="text-white font-bold text-2xl group-hover:translate-x-2 transition-transform">Đà Nẵng</h3>
+                </div>
+            </a>
+
+            <a href="?location=" class="relative h-64 rounded-2xl overflow-hidden group cursor-pointer bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center shadow-md">
+                <div class="text-center group-hover:scale-110 transition-transform">
+                    <span class="block text-4xl mb-2">🌍</span>
+                    <h3 class="text-white font-bold text-xl">Tất cả địa điểm</h3>
+                    <p class="text-gray-400 text-sm mt-1">Khám phá mọi nơi</p>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

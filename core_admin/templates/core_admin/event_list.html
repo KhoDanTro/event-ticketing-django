@@ -1,0 +1,167 @@
+{% extends "core_admin/base_admin.html" %}
+
+{# Template: Trang Quản lý danh sách sự kiện (Admin Portal) #}
+{# Context: events, pending_updates, messages #}
+
+{% block title %}Quản lý Sự kiện{% endblock %}
+
+{% block admin_content %}
+
+{% if messages %}
+<div class="mb-6 space-y-2">
+    {% for message in messages %}
+        <div class="p-4 rounded-lg shadow-sm border text-sm font-medium
+            {% if 'error' in message.tags or 'warning' in message.tags %} 
+                bg-red-50 text-red-700 border-red-200 
+            {% else %} 
+                bg-green-50 text-green-700 border-green-200 
+            {% endif %}">
+            {{ message|safe }}
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if pending_updates %}
+<div class="mb-8 bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded shadow-sm">
+    <h2 class="text-lg font-bold text-yellow-800 mb-3 flex items-center">
+        <span class="text-2xl mr-2">⚠️</span> 
+        Có {{ pending_updates.count }} sự kiện yêu cầu cập nhật thông tin
+    </h2>
+    <div class="bg-white rounded-lg shadow overflow-hidden border border-yellow-200">
+        <table class="min-w-full">
+            <thead class="bg-yellow-100">
+                <tr>
+                    <th class="px-4 py-2 text-left text-xs font-bold text-yellow-900 uppercase">Sự kiện</th>
+                    <th class="px-4 py-2 text-left text-xs font-bold text-yellow-900 uppercase">Người tổ chức</th>
+                    <th class="px-4 py-2 text-right text-xs font-bold text-yellow-900 uppercase">Hành động</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-yellow-100">
+                {% for event in pending_updates %}
+                <tr class="hover:bg-yellow-50 transition-colors">
+                    <td class="px-4 py-3 font-medium text-gray-900">
+                        {{ event.name }}
+                        <span class="ml-2 text-xs text-gray-500">({{ event.start_time|date:"d/m/Y" }})</span>
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-700">{{ event.organizer.username }}</td>
+                    <td class="px-4 py-3 text-right">
+                        <a href="{% url 'core_admin:review_update' event.id %}" 
+                           class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                            🔍 So sánh & Duyệt
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <h1 class="text-2xl font-bold text-gray-900">Quản lý sự kiện</h1>
+    
+    <div class="flex space-x-2">
+        <a href="?status=PENDING" 
+           class="px-4 py-2 text-sm font-medium rounded-md transition-colors
+           {% if request.GET.status == 'PENDING' %}
+               bg-yellow-100 text-yellow-800 ring-1 ring-yellow-300
+           {% else %}
+               bg-white border border-gray-300 text-gray-700 hover:bg-gray-50
+           {% endif %}">
+            Chờ duyệt
+        </a>
+
+        <a href="?status=PUBLISHED" 
+           class="px-4 py-2 text-sm font-medium rounded-md transition-colors
+           {% if request.GET.status == 'PUBLISHED' %}
+               bg-green-100 text-green-800 ring-1 ring-green-300
+           {% else %}
+               bg-white border border-gray-300 text-gray-700 hover:bg-gray-50
+           {% endif %}">
+            Đang chạy
+        </a>
+
+        <a href="?" 
+           class="px-4 py-2 text-sm font-medium rounded-md transition-colors
+           {% if not request.GET.status %}
+               bg-gray-100 text-gray-800 ring-1 ring-gray-300
+           {% else %}
+               bg-white border border-gray-300 text-gray-700 hover:bg-gray-50
+           {% endif %}">
+            Tất cả
+        </a>
+    </div>
+</div>
+
+<div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sự kiện</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">BTC</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Trạng thái</th>
+                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Hành động</th>
+            </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+            {% for event in events %}
+            <tr class="hover:bg-gray-50 transition">
+                <td class="px-6 py-4">
+                    <p class="font-bold text-gray-900">{{ event.name }}</p>
+                    <p class="text-xs text-gray-500">{{ event.start_time|date:"H:i d/m/Y" }}</p>
+                </td>
+                
+                <td class="px-6 py-4 text-sm text-gray-700">{{ event.organizer.username }}</td>
+                
+                <td class="px-6 py-4">
+                    {% if event.status == 'PENDING' %}
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Chờ duyệt</span>
+                    {% elif event.status == 'PUBLISHED' %}
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Đang chạy</span>
+                    {% elif event.status == 'DRAFT' %}
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">Nháp</span>
+                    {% elif event.status == 'CANCELED' %}
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Đã hủy</span>
+                    {% endif %}
+                </td>
+
+                <td class="px-6 py-4 text-right text-sm font-medium">
+                    <form method="post" action="{% url 'core_admin:event_action' event.id %}" class="inline-flex space-x-2 items-center">
+                        {% csrf_token %}
+                        
+                        {% if event.status == 'PENDING' %}
+                            <button name="action" value="approve" class="text-green-600 hover:text-green-900 font-bold transition-colors" title="Duyệt đăng">
+                                ✓ Duyệt
+                            </button>
+                            <button name="action" value="reject" class="text-orange-600 hover:text-orange-900 transition-colors" title="Yêu cầu sửa">
+                                ⚠️ Sửa
+                            </button>
+                        {% endif %}
+                        
+                        {% if event.status == 'PUBLISHED' %}
+                            <button name="action" value="delete" 
+                                    onclick="return confirm('Cảnh báo: Hành động này sẽ hủy sự kiện và tự động hoàn tiền cho khách hàng đã mua vé. Bạn có chắc chắn?')" 
+                                    class="text-red-600 hover:text-red-900 font-bold flex items-center transition-colors">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                Gỡ
+                            </button>
+                        {% endif %}
+                        
+                        <a href="{% url 'events:event_detail' event.id %}" target="_blank" class="text-indigo-600 hover:text-indigo-900 ml-2 font-medium">
+                            Xem
+                        </a>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="px-6 py-12 text-center text-gray-500 italic">Không tìm thấy dữ liệu phù hợp.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

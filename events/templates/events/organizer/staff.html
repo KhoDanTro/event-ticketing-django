@@ -1,0 +1,101 @@
+{% extends "events/base.html" %}
+
+{# Template: Trang Quản lý Thành viên & Phân quyền #}
+{# Context: event, members #}
+
+{% block content %}
+<div class="flex h-screen bg-gray-50 overflow-hidden">
+    
+    {% include "events/includes/organizer_sidebar.html" with active_tab='staff' %}
+
+    <main class="flex-1 overflow-x-hidden overflow-y-auto p-8">
+        <h1 class="text-2xl font-bold text-gray-900 mb-6">Quản lý Thành viên & Phân quyền</h1>
+        
+        <div class="bg-white rounded-lg shadow p-6 border border-gray-200 mb-8">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Thêm thành viên mới</h3>
+            <p class="text-sm text-gray-500 mb-4">Nhập username hoặc email của người dùng đã đăng ký trên hệ thống.</p>
+            
+            <form method="post" class="flex flex-col md:flex-row gap-4 items-end">
+                {% csrf_token %}
+                <div class="flex-1 w-full">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Email hoặc Username</label>
+                    <input type="text" name="email_or_username" required 
+                           placeholder="nhanvien@example.com" 
+                           class="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                
+                <div class="w-full md:w-48">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Vai trò</label>
+                    <select name="role" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="STAFF">Nhân viên Check-in</option>
+                        <option value="ORGANIZER">Ban tổ chức (Co-host)</option>
+                    </select>
+                </div>
+
+                <button type="submit" name="action" value="add_member" 
+                        class="w-full md:w-auto bg-indigo-600 text-white px-6 py-2 rounded-md hover:bg-indigo-700 font-medium shadow-sm transition-colors">
+                    Thêm
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                <h3 class="font-bold text-gray-700">Danh sách thành viên</h3>
+            </div>
+            
+            <ul class="divide-y divide-gray-200">
+                <li class="px-6 py-4 flex items-center justify-between bg-indigo-50">
+                    <div class="flex items-center">
+                        <div class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-lg">
+                            {{ event.organizer.username|slice:":1"|upper }}
+                        </div>
+                        <div class="ml-4">
+                            <div class="text-sm font-medium text-gray-900">{{ event.organizer.username }} (Bạn)</div>
+                            <div class="text-sm text-gray-500">{{ event.organizer.email }}</div>
+                        </div>
+                    </div>
+                    <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-indigo-100 text-indigo-800">
+                        Chủ sở hữu (Owner)
+                    </span>
+                </li>
+
+                {% for member in members %}
+                <li class="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center">
+                        <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 font-bold">
+                            {{ member.user.username|slice:":1"|upper }}
+                        </div>
+                        <div class="ml-4">
+                            <div class="text-sm font-medium text-gray-900">{{ member.user.username }}</div>
+                            <div class="text-sm text-gray-500">{{ member.user.email }}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-4">
+                        {% if member.role == 'ORGANIZER' %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800">
+                                Ban tổ chức
+                            </span>
+                        {% else %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                Nhân viên Check-in
+                            </span>
+                        {% endif %}
+                        
+                        <form method="post" onsubmit="return confirm('Bạn có chắc chắn muốn xóa thành viên này khỏi sự kiện?')">
+                            {% csrf_token %}
+                            <input type="hidden" name="member_id" value="{{ member.id }}">
+                            <button type="submit" name="action" value="remove_member" 
+                                    class="text-red-600 hover:text-red-900 text-sm font-medium transition-colors">
+                                Xóa
+                            </button>
+                        </form>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </main>
+</div>
+{% endblock %}

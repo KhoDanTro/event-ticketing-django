@@ -1,0 +1,45 @@
+{% extends "events/base.html" %}
+
+{# Template: Trang thông báo Lỗi chung (Generic Error Page) #}
+{# Context: error (chuỗi thông báo lỗi) #}
+
+{% block title %}Đã xảy ra lỗi | TTicket{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-200px)] bg-gray-50 flex items-center justify-center px-4 py-12">
+    <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 md:p-12 max-w-md w-full text-center transform transition-all hover:scale-[1.01] duration-300">
+        
+        <div class="mx-auto flex items-center justify-center h-24 w-24 rounded-full bg-red-50 mb-6 animate-pulse">
+            <svg class="h-12 w-12 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+        </div>
+        
+        <h3 class="text-2xl font-bold text-gray-900 mb-3">Rất tiếc!</h3>
+        
+        <div class="bg-red-50 border border-red-100 rounded-lg p-4 mb-8">
+            <p class="text-red-600 font-medium text-sm break-words">
+                {{ error|default:"Đã xảy ra lỗi không xác định. Vui lòng thử lại sau." }}
+            </p>
+        </div>
+        
+        <div class="space-y-3">
+            <button onclick="history.back()" class="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all transform hover:-translate-y-0.5">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Quay lại & Thử lại
+            </button>
+
+            <a href="{% url 'events:home' %}" class="w-full flex justify-center items-center py-3 px-4 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                Về trang chủ
+            </a>
+        </div>
+        
+        <div class="mt-8 pt-6 border-t border-gray-100">
+            <p class="text-xs text-gray-400">
+                Nếu lỗi vẫn tiếp tục, vui lòng liên hệ <a href="#" class="text-indigo-600 hover:underline">Hỗ trợ kỹ thuật</a>.
+            </p>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

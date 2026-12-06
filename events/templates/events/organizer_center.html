@@ -1,0 +1,239 @@
+{% extends "events/base.html" %}
+
+{# Template: Trang Quản lý thông tin chính của sự kiện (Organizer Center) #}
+{# Context: event, form #}
+
+{% block title %}Quản trị: {{ event.name }}{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-64px)] bg-gray-50 flex">
+    
+    {% include "events/includes/organizer_sidebar.html" with active_tab='info' %}
+
+    <main class="flex-1 p-8 overflow-y-auto">
+        
+        <div class="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <nav class="flex text-sm text-gray-500 mb-1">
+                    <a href="{% url 'events:my_events' %}" class="hover:text-indigo-600 transition-colors">Sự kiện của tôi</a>
+                    <span class="mx-2">/</span>
+                    <span class="text-gray-900 font-medium">Chỉnh sửa thông tin</span>
+                </nav>
+                <h1 class="text-2xl font-bold text-gray-900 flex items-center">
+                    Cài đặt sự kiện
+                    {% if event.status == 'DRAFT' %}
+                        <span class="ml-3 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">Nháp</span>
+                    {% elif event.status == 'PUBLISHED' %}
+                        <span class="ml-3 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 border border-green-200">Đang chạy</span>
+                    {% endif %}
+                </h1>
+            </div>
+            
+            <div class="flex space-x-3">
+                <a href="{% url 'bookings:scanner' %}" target="_blank" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-lg font-semibold text-xs text-gray-700 uppercase tracking-widest hover:bg-gray-50 hover:text-indigo-600 shadow-sm transition">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    Mở máy quét
+                </a>
+
+                <button onclick="document.getElementById('event-form').submit()" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-lg font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 shadow-md transition transform active:scale-95">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    Lưu thay đổi
+                </button>
+            </div>
+        </div>
+
+        {% if event.has_pending_update %}
+        <div class="mb-6 bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-md shadow-sm flex items-start">
+            <svg class="h-6 w-6 text-blue-500 mr-3 mt-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div>
+                <h3 class="text-sm font-bold text-blue-800">Đang chờ duyệt thay đổi!</h3>
+                <p class="mt-1 text-sm text-blue-700">Bạn đã gửi yêu cầu cập nhật thông tin. Admin đang xem xét, các thay đổi sẽ hiển thị công khai sau khi được phê duyệt.</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="mb-8 bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 pb-2 border-b border-gray-100 flex items-center">
+                <svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                Trạng thái vận hành
+            </h3>
+            
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <form method="post" class="flex items-center">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle_sales">
+                    
+                    {% if event.is_sales_paused %}
+                        <button class="inline-flex items-center px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition shadow-sm">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Mở bán vé lại
+                        </button>
+                        <span class="ml-3 text-sm text-yellow-700 font-medium bg-yellow-50 px-3 py-1 rounded-full border border-yellow-200">
+                            ⚠️ Đang tạm ngưng bán vé
+                        </span>
+                    {% else %}
+                        <button class="inline-flex items-center px-4 py-2 bg-yellow-500 text-white text-sm font-medium rounded-lg hover:bg-yellow-600 transition shadow-sm">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Tạm ngưng bán vé
+                        </button>
+                        <span class="ml-3 text-sm text-green-700 font-medium bg-green-50 px-3 py-1 rounded-full border border-green-200">
+                            ✅ Đang mở bán bình thường
+                        </span>
+                    {% endif %}
+                </form>
+
+                {% if event.status != 'CANCELED' %}
+                <form method="post" onsubmit="return confirm('CẢNH BÁO QUAN TRỌNG:\n\nBạn có chắc chắn muốn hủy sự kiện này?\n- Vé đã bán sẽ cần được hoàn tiền.\n- Sự kiện sẽ hiển thị trạng thái Đã hủy.\n\nHành động này không thể hoàn tác!');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="cancel_event">
+                    <button class="inline-flex items-center px-4 py-2 bg-white text-red-600 border border-red-200 text-sm font-medium rounded-lg hover:bg-red-50 hover:border-red-300 transition shadow-sm">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        Hủy sự kiện
+                    </button>
+                </form>
+                {% else %}
+                    <span class="inline-flex items-center px-4 py-2 bg-red-100 text-red-800 text-sm font-bold rounded-lg border border-red-200">
+                        🚫 Sự kiện đã bị hủy
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="border-b border-gray-200 bg-gray-50 px-6 flex space-x-8 overflow-x-auto">
+                <a href="{% url 'events:organizer_center' event.id %}" class="py-4 text-sm font-bold text-indigo-600 border-b-2 border-indigo-600 whitespace-nowrap">
+                    1. Thông tin chung
+                </a>
+                <a href="{% url 'events:organizer_tickets' event.id %}" class="py-4 text-sm font-medium text-gray-500 hover:text-indigo-600 border-b-2 border-transparent hover:border-gray-300 transition-colors whitespace-nowrap">
+                    2. Loại vé & Sơ đồ
+                </a>
+                <a href="{% url 'events:organizer_event_settings' event.id %}" class="py-4 text-sm font-medium text-gray-500 hover:text-indigo-600 border-b-2 border-transparent hover:border-gray-300 transition-colors whitespace-nowrap">
+                    3. Cài đặt & Gửi duyệt
+                </a>
+            </div>
+
+            <div class="p-6 md:p-8">
+                <form id="event-form" method="post" enctype="multipart/form-data" class="space-y-8">
+                    {% csrf_token %}
+                    
+                    {% if form.errors %}
+                        <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-r">
+                            <p class="font-bold text-red-600">Vui lòng kiểm tra lại:</p>
+                            <ul class="list-disc ml-5 mt-1 text-sm text-red-500">
+                                {% for field in form %}
+                                    {% for error in field.errors %}
+                                        <li><b>{{ field.label }}:</b> {{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Tên sự kiện <span class="text-red-500">*</span></label>
+                            {{ form.name }} 
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Mô tả chi tiết</label>
+                            {{ form.description }}
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 p-6 rounded-xl border border-gray-200">
+                        <h3 class="font-bold text-gray-800 mb-4 flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            Hình ảnh sự kiện
+                        </h3>
+
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">1. Ảnh bìa ngang (Banner) - 16:9</label>
+                            <div class="flex flex-col md:flex-row gap-4 items-start">
+                                <div class="w-full md:w-64 aspect-video bg-white rounded-lg border border-gray-300 overflow-hidden flex-shrink-0 shadow-sm relative group">
+                                    {% if event.banner %}
+                                        <img src="{{ event.banner.url }}" class="w-full h-full object-cover">
+                                    {% else %}
+                                        <div class="w-full h-full flex items-center justify-center text-gray-400 bg-gray-100">
+                                            <span class="text-xs">Chưa có ảnh</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="flex-1 w-full">
+                                    <input type="file" name="banner" accept="image/*" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer border rounded-lg">
+                                    <p class="text-xs text-gray-500 mt-2">Định dạng: JPG, PNG. Kích thước tối ưu: 1920x1080px.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-6 border-t border-gray-200 pt-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">2. Ảnh dọc (Poster) - 2:3</label>
+                            <div class="flex flex-col md:flex-row gap-4 items-start">
+                                <div class="w-32 aspect-[2/3] bg-white rounded-lg border border-gray-300 overflow-hidden flex-shrink-0 shadow-sm">
+                                    {% if event.poster %}
+                                        <img src="{{ event.poster.url }}" class="w-full h-full object-cover">
+                                    {% else %}
+                                        <div class="w-full h-full flex items-center justify-center text-gray-400 bg-gray-100">
+                                            <span class="text-xs">No img</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="flex-1 w-full">
+                                    <input type="file" name="poster" accept="image/*" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer border rounded-lg">
+                                    <p class="text-xs text-gray-500 mt-2">Dùng hiển thị trên danh sách sự kiện (Card).</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-gray-200 pt-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">3. Sơ đồ ghế ngồi</label>
+                            <div class="flex flex-col gap-2">
+                                <input type="file" name="seat_map" accept="image/*" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer border rounded-lg">
+                                {% if event.seat_map %}
+                                    <p class="text-xs text-green-600 mt-1">✓ Đã tải lên: <a href="{{ event.seat_map.url }}" target="_blank" class="underline">Xem sơ đồ hiện tại</a></p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Thời gian bắt đầu <span class="text-red-500">*</span></label>
+                            <input type="datetime-local" name="start_time" value="{{ form.start_time.value|date:'Y-m-d\TH:i' }}" class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                            {% if form.start_time.errors %}
+                                <p class="text-red-500 text-xs mt-1">{{ form.start_time.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Thời gian kết thúc <span class="text-red-500">*</span></label>
+                            <input type="datetime-local" name="end_time" value="{{ form.end_time.value|date:'Y-m-d\TH:i' }}" class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                            {% if form.end_time.errors %}
+                                <p class="text-red-500 text-xs mt-1">{{ form.end_time.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Địa điểm tổ chức (Venue)</label>
+                            {{ form.venue }}
+                            <p class="text-xs text-gray-500 mt-1">Chọn địa điểm có sẵn trong hệ thống.</p>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Địa chỉ chi tiết / Ghi chú</label>
+                            {{ form.location }}
+                            <p class="text-xs text-gray-500 mt-1">VD: Số 123 đường ABC... (Nếu không chọn Venue ở trên)</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-6 border-t border-gray-100 flex justify-end">
+                        <button type="submit" class="inline-flex items-center px-6 py-3 bg-indigo-600 border border-transparent rounded-lg font-bold text-sm text-white uppercase tracking-widest hover:bg-indigo-700 shadow-lg transition transform hover:-translate-y-0.5">
+                            Lưu thông tin
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

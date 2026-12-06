@@ -1,0 +1,575 @@
+[
+    {
+        "model": "users.user",
+        "pk": 1,
+        "fields": {
+            "password": "pbkdf2_sha256$1200000$1XOZebxlVaozHSud2BQZ0s$fldDOp21IZJaQ364S5MEFAtXOGd7xO9rsVn4owj+Zvg=",
+            "last_login": "2026-01-19T18:11:32.499Z",
+            "is_superuser": true,
+            "username": "admin",
+            "first_name": "Admin",
+            "last_name": "Demo",
+            "email": "admin@example.com",
+            "is_staff": true,
+            "is_active": true,
+            "date_joined": "2026-01-19T17:41:48.789Z",
+            "phone_number": "0900000001",
+            "avatar": "",
+            "status": "Active",
+            "bank_name": "Demo Bank",
+            "bank_account_number": "0000000001",
+            "bank_account_holder": "DEMO ADMIN",
+            "groups": [],
+            "user_permissions": []
+        }
+    },
+    {
+        "model": "users.user",
+        "pk": 2,
+        "fields": {
+            "password": "pbkdf2_sha256$1200000$5mkN9OXD0XMPBnQW6ggaeO$JDH3PkE7bvBXgiius1f7maucQK7Pe++5x/xV4bQT/ew=",
+            "last_login": "2026-01-19T18:12:30.161Z",
+            "is_superuser": false,
+            "username": "user1",
+            "first_name": "",
+            "last_name": "",
+            "email": "user1@example.com",
+            "is_staff": false,
+            "is_active": true,
+            "date_joined": "2026-01-19T17:44:43.880Z",
+            "phone_number": "0900000002",
+            "avatar": "",
+            "status": "Active",
+            "bank_name": "",
+            "bank_account_number": "",
+            "bank_account_holder": "",
+            "groups": [],
+            "user_permissions": []
+        }
+    },
+    {
+        "model": "users.user",
+        "pk": 3,
+        "fields": {
+            "password": "pbkdf2_sha256$1200000$OXfk8ptsvElH39kg4mjnJ8$6QVvrHSyK3TVaudXSeVPKEI3bVnGtlQCVIRgW2qBOVc=",
+            "last_login": "2026-01-19T18:10:22.377Z",
+            "is_superuser": false,
+            "username": "user2",
+            "first_name": "Khach",
+            "last_name": "Demo",
+            "email": "user2@example.com",
+            "is_staff": false,
+            "is_active": true,
+            "date_joined": "2026-01-19T18:01:57.423Z",
+            "phone_number": "0900000003",
+            "avatar": "",
+            "status": "Active",
+            "bank_name": "Demo Bank",
+            "bank_account_number": "0000000002",
+            "bank_account_holder": "DEMO USER",
+            "groups": [],
+            "user_permissions": []
+        }
+    },
+    {
+        "model": "events.venue",
+        "pk": 1,
+        "fields": {
+            "name": "SVD Quốc Gia Mỹ Đình",
+            "address": "Mỹ Đình 1, Nam Từ Liêm, Hà Nội",
+            "map_image_url": null,
+            "capacity": 0,
+            "is_active": true
+        }
+    },
+    {
+        "model": "events.venue",
+        "pk": 2,
+        "fields": {
+            "name": "Cung Thể Thao Quần Ngựa",
+            "address": "30 Văn Cao, Ngọc Hồ, Ba Đình, Hà Nội",
+            "map_image_url": null,
+            "capacity": 0,
+            "is_active": true
+        }
+    },
+    {
+        "model": "events.venue",
+        "pk": 3,
+        "fields": {
+            "name": "Vinhome Ocean Park",
+            "address": "Hưng Yên",
+            "map_image_url": null,
+            "capacity": 0,
+            "is_active": true
+        }
+    },
+    {
+        "model": "events.event",
+        "pk": "08bec737-7a3d-4298-af86-217d48478f50",
+        "fields": {
+            "organizer": 1,
+            "venue": 1,
+            "category": null,
+            "name": "SuperConcert 2026",
+            "location": "Mỹ Đình 1, Nam Từ Liêm, Hà Nội",
+            "description": "<p>Sự kiện &acirc;m nhạc quy m&ocirc; lớn với nhiều ca sĩ nổi tiếng!</p>",
+            "poster": "events/posters/banner1_Uwh82CF.jpg",
+            "banner": "events/banners/banner_FaS1W12.jfif",
+            "seat_map": "seat_maps/sodo_Ka1iKls.jpg",
+            "start_time": "2026-02-04T18:00:00Z",
+            "end_time": "2026-02-04T23:00:00Z",
+            "status": "PUBLISHED",
+            "is_sales_paused": false,
+            "pending_update_data": null,
+            "has_pending_update": false,
+            "created_at": "2026-01-19T17:49:59.898Z",
+            "updated_at": "2026-01-19T18:08:55.668Z"
+        }
+    },
+    {
+        "model": "events.event",
+        "pk": "4b0a5db0-0566-4350-92e7-639190c2d5e8",
+        "fields": {
+            "organizer": 2,
+            "venue": 3,
+            "category": null,
+            "name": "Concert Anh Trai Say Hi",
+            "location": "Hưng Yên",
+            "description": "<p>Sự kiện &acirc;m nhạc quy m&ocirc; lớn với nhiều ca sĩ nổi tiếng!</p>",
+            "poster": "events/posters/banner3.jpg",
+            "banner": "events/banners/banner2.jpg",
+            "seat_map": "seat_maps/sodo1.jpg",
+            "start_time": "2026-02-17T06:00:00Z",
+            "end_time": "2026-02-17T11:00:00Z",
+            "status": "PUBLISHED",
+            "is_sales_paused": false,
+            "pending_update_data": null,
+            "has_pending_update": false,
+            "created_at": "2026-01-19T17:59:23.235Z",
+            "updated_at": "2026-01-19T18:08:58.255Z"
+        }
+    },
+    {
+        "model": "events.event",
+        "pk": "8b67ba77-8c6f-4d3e-939d-8abca6f9395d",
+        "fields": {
+            "organizer": 3,
+            "venue": 2,
+            "category": null,
+            "name": "BlackPink Concert",
+            "location": "Ngọc Hà, Ba Đình, Hà Nội",
+            "description": "<p>Sự kiện &acirc;m nhạc quy m&ocirc; lớn với nhiều ca sĩ nổi tiếng!</p>",
+            "poster": "events/posters/banner2.jpg",
+            "banner": "events/banners/banner3.jpg",
+            "seat_map": "seat_maps/sodo3.jpeg",
+            "start_time": "2026-02-18T18:00:00Z",
+            "end_time": "2026-02-18T23:00:00Z",
+            "status": "PUBLISHED",
+            "is_sales_paused": false,
+            "pending_update_data": null,
+            "has_pending_update": false,
+            "created_at": "2026-01-19T18:04:16.575Z",
+            "updated_at": "2026-01-19T18:09:01.327Z"
+        }
+    },
+    {
+        "model": "events.eventmember",
+        "pk": "01078ce1-9020-4f10-a6e0-5d22b51caa35",
+        "fields": {
+            "event": "08bec737-7a3d-4298-af86-217d48478f50",
+            "user": 2,
+            "role": "STAFF",
+            "created_at": "2026-01-19T17:51:20.009Z"
+        }
+    },
+    {
+        "model": "events.eventmember",
+        "pk": "0335f141-69c9-4efd-b6cd-6628126b68d7",
+        "fields": {
+            "event": "08bec737-7a3d-4298-af86-217d48478f50",
+            "user": 1,
+            "role": "ORGANIZER",
+            "created_at": "2026-01-19T17:49:59.904Z"
+        }
+    },
+    {
+        "model": "events.eventmember",
+        "pk": "1524095b-e8ac-4ecf-8458-29118e3aecbc",
+        "fields": {
+            "event": "4b0a5db0-0566-4350-92e7-639190c2d5e8",
+            "user": 2,
+            "role": "ORGANIZER",
+            "created_at": "2026-01-19T17:59:23.243Z"
+        }
+    },
+    {
+        "model": "events.eventmember",
+        "pk": "391db584-45e3-42ed-9b32-9beb0846db8d",
+        "fields": {
+            "event": "8b67ba77-8c6f-4d3e-939d-8abca6f9395d",
+            "user": 3,
+            "role": "ORGANIZER",
+            "created_at": "2026-01-19T18:04:16.585Z"
+        }
+    },
+    {
+        "model": "events.eventmember",
+        "pk": "8aa6e678-01c1-4198-b9cd-0f2d6d93153b",
+        "fields": {
+            "event": "8b67ba77-8c6f-4d3e-939d-8abca6f9395d",
+            "user": 2,
+            "role": "STAFF",
+            "created_at": "2026-01-19T18:05:05.924Z"
+        }
+    },
+    {
+        "model": "events.tickettype",
+        "pk": "1da213fb-9043-406f-ae68-c2ee72e8d13c",
+        "fields": {
+            "event": "08bec737-7a3d-4298-af86-217d48478f50",
+            "name": "VIP1",
+            "description": "",
+            "price": "800000.00",
+            "total_quantity": 1500,
+            "remaining_quantity": 1498,
+            "created_at": "2026-01-19T17:50:25.342Z"
+        }
+    },
+    {
+        "model": "events.tickettype",
+        "pk": "32c93f6f-bc01-4cd8-9e45-e7e3b7636b75",
+        "fields": {
+            "event": "8b67ba77-8c6f-4d3e-939d-8abca6f9395d",
+            "name": "VIP2",
+            "description": "",
+            "price": "1000000.00",
+            "total_quantity": 5000,
+            "remaining_quantity": 5000,
+            "created_at": "2026-01-19T18:04:53.156Z"
+        }
+    },
+    {
+        "model": "events.tickettype",
+        "pk": "60bb408c-e58a-405b-b074-11a6638ed3db",
+        "fields": {
+            "event": "08bec737-7a3d-4298-af86-217d48478f50",
+            "name": "Thường",
+            "description": "",
+            "price": "400000.00",
+            "total_quantity": 3000,
+            "remaining_quantity": 2998,
+            "created_at": "2026-01-19T17:50:08.828Z"
+        }
+    },
+    {
+        "model": "events.tickettype",
+        "pk": "6f13b3c0-19dc-4dac-bdae-bb3f783f067c",
+        "fields": {
+            "event": "8b67ba77-8c6f-4d3e-939d-8abca6f9395d",
+            "name": "VIP1",
+            "description": "",
+            "price": "2500000.00",
+            "total_quantity": 3000,
+            "remaining_quantity": 3000,
+            "created_at": "2026-01-19T18:04:40.082Z"
+        }
+    },
+    {
+        "model": "events.tickettype",
+        "pk": "9bfc6741-fcc1-48a7-9e15-b5a6ffe7a9ef",
+        "fields": {
+            "event": "4b0a5db0-0566-4350-92e7-639190c2d5e8",
+            "name": "SuperVip",
+            "description": "",
+            "price": "5000000.00",
+            "total_quantity": 500,
+            "remaining_quantity": 499,
+            "created_at": "2026-01-19T17:59:50.319Z"
+        }
+    },
+    {
+        "model": "events.tickettype",
+        "pk": "9e7b9bf7-7b75-4b2c-a7bb-0f978fd1df3f",
+        "fields": {
+            "event": "08bec737-7a3d-4298-af86-217d48478f50",
+            "name": "VIP2",
+            "description": "",
+            "price": "1600000.00",
+            "total_quantity": 1000,
+            "remaining_quantity": 1000,
+            "created_at": "2026-01-19T17:50:43.264Z"
+        }
+    },
+    {
+        "model": "events.tickettype",
+        "pk": "a482ad30-c961-4afb-be13-d1a074be0cbf",
+        "fields": {
+            "event": "4b0a5db0-0566-4350-92e7-639190c2d5e8",
+            "name": "VIP2",
+            "description": "",
+            "price": "1600000.00",
+            "total_quantity": 1000,
+            "remaining_quantity": 999,
+            "created_at": "2026-01-19T17:59:29.349Z"
+        }
+    },
+    {
+        "model": "events.tickettype",
+        "pk": "daddd214-bb10-470f-98db-82bab41dc7ad",
+        "fields": {
+            "event": "4b0a5db0-0566-4350-92e7-639190c2d5e8",
+            "name": "Thường",
+            "description": "",
+            "price": "500000.00",
+            "total_quantity": 5000,
+            "remaining_quantity": 4999,
+            "created_at": "2026-01-19T17:59:39.314Z"
+        }
+    },
+    {
+        "model": "events.tickettype",
+        "pk": "f6a9fe63-17ae-436a-ac74-20dfcd2d23b7",
+        "fields": {
+            "event": "8b67ba77-8c6f-4d3e-939d-8abca6f9395d",
+            "name": "SuperVip",
+            "description": "",
+            "price": "5000000.00",
+            "total_quantity": 500,
+            "remaining_quantity": 497,
+            "created_at": "2026-01-19T18:04:28.097Z"
+        }
+    },
+    {
+        "model": "bookings.ticket",
+        "pk": 1,
+        "fields": {
+            "ticket_code": "08BE-C242EB",
+            "event": "08bec737-7a3d-4298-af86-217d48478f50",
+            "ticket_type": "60bb408c-e58a-405b-b074-11a6638ed3db",
+            "order": 1,
+            "user": 1,
+            "seat_number": null,
+            "customer_name": "admin",
+            "customer_email": "",
+            "status": "PAID",
+            "is_used": false,
+            "checkin_at": null,
+            "created_at": "2026-01-19T18:09:29.470Z",
+            "updated_at": "2026-01-19T18:09:29.470Z"
+        }
+    },
+    {
+        "model": "bookings.ticket",
+        "pk": 2,
+        "fields": {
+            "ticket_code": "08BE-BF29DB",
+            "event": "08bec737-7a3d-4298-af86-217d48478f50",
+            "ticket_type": "60bb408c-e58a-405b-b074-11a6638ed3db",
+            "order": 1,
+            "user": 1,
+            "seat_number": null,
+            "customer_name": "admin",
+            "customer_email": "",
+            "status": "PAID",
+            "is_used": false,
+            "checkin_at": null,
+            "created_at": "2026-01-19T18:09:29.471Z",
+            "updated_at": "2026-01-19T18:09:29.471Z"
+        }
+    },
+    {
+        "model": "bookings.ticket",
+        "pk": 3,
+        "fields": {
+            "ticket_code": "08BE-8F7A73",
+            "event": "08bec737-7a3d-4298-af86-217d48478f50",
+            "ticket_type": "1da213fb-9043-406f-ae68-c2ee72e8d13c",
+            "order": 1,
+            "user": 1,
+            "seat_number": null,
+            "customer_name": "admin",
+            "customer_email": "",
+            "status": "PAID",
+            "is_used": false,
+            "checkin_at": null,
+            "created_at": "2026-01-19T18:09:29.474Z",
+            "updated_at": "2026-01-19T18:09:29.474Z"
+        }
+    },
+    {
+        "model": "bookings.ticket",
+        "pk": 4,
+        "fields": {
+            "ticket_code": "08BE-588403",
+            "event": "08bec737-7a3d-4298-af86-217d48478f50",
+            "ticket_type": "1da213fb-9043-406f-ae68-c2ee72e8d13c",
+            "order": 1,
+            "user": 1,
+            "seat_number": null,
+            "customer_name": "admin",
+            "customer_email": "",
+            "status": "PAID",
+            "is_used": false,
+            "checkin_at": null,
+            "created_at": "2026-01-19T18:09:29.480Z",
+            "updated_at": "2026-01-19T18:09:29.480Z"
+        }
+    },
+    {
+        "model": "bookings.ticket",
+        "pk": 5,
+        "fields": {
+            "ticket_code": "8B67-FF2CAF",
+            "event": "8b67ba77-8c6f-4d3e-939d-8abca6f9395d",
+            "ticket_type": "f6a9fe63-17ae-436a-ac74-20dfcd2d23b7",
+            "order": 2,
+            "user": 2,
+            "seat_number": null,
+            "customer_name": "user1",
+            "customer_email": "user1@example.com",
+            "status": "PAID",
+            "is_used": false,
+            "checkin_at": null,
+            "created_at": "2026-01-19T18:10:12.067Z",
+            "updated_at": "2026-01-19T18:10:12.067Z"
+        }
+    },
+    {
+        "model": "bookings.ticket",
+        "pk": 6,
+        "fields": {
+            "ticket_code": "8B67-D342B0",
+            "event": "8b67ba77-8c6f-4d3e-939d-8abca6f9395d",
+            "ticket_type": "f6a9fe63-17ae-436a-ac74-20dfcd2d23b7",
+            "order": 2,
+            "user": 2,
+            "seat_number": null,
+            "customer_name": "user1",
+            "customer_email": "user1@example.com",
+            "status": "PAID",
+            "is_used": false,
+            "checkin_at": null,
+            "created_at": "2026-01-19T18:10:12.069Z",
+            "updated_at": "2026-01-19T18:10:12.069Z"
+        }
+    },
+    {
+        "model": "bookings.ticket",
+        "pk": 7,
+        "fields": {
+            "ticket_code": "8B67-CDA15B",
+            "event": "8b67ba77-8c6f-4d3e-939d-8abca6f9395d",
+            "ticket_type": "f6a9fe63-17ae-436a-ac74-20dfcd2d23b7",
+            "order": 2,
+            "user": 2,
+            "seat_number": null,
+            "customer_name": "user1",
+            "customer_email": "user1@example.com",
+            "status": "PAID",
+            "is_used": false,
+            "checkin_at": null,
+            "created_at": "2026-01-19T18:10:12.073Z",
+            "updated_at": "2026-01-19T18:10:12.073Z"
+        }
+    },
+    {
+        "model": "bookings.ticket",
+        "pk": 8,
+        "fields": {
+            "ticket_code": "4B0A-EF9D6C",
+            "event": "4b0a5db0-0566-4350-92e7-639190c2d5e8",
+            "ticket_type": "daddd214-bb10-470f-98db-82bab41dc7ad",
+            "order": 3,
+            "user": 3,
+            "seat_number": null,
+            "customer_name": "user2",
+            "customer_email": "user2@example.com",
+            "status": "PAID",
+            "is_used": false,
+            "checkin_at": null,
+            "created_at": "2026-01-19T18:10:44.338Z",
+            "updated_at": "2026-01-19T18:10:44.338Z"
+        }
+    },
+    {
+        "model": "bookings.ticket",
+        "pk": 9,
+        "fields": {
+            "ticket_code": "4B0A-C09771",
+            "event": "4b0a5db0-0566-4350-92e7-639190c2d5e8",
+            "ticket_type": "a482ad30-c961-4afb-be13-d1a074be0cbf",
+            "order": 3,
+            "user": 3,
+            "seat_number": null,
+            "customer_name": "user2",
+            "customer_email": "user2@example.com",
+            "status": "PAID",
+            "is_used": false,
+            "checkin_at": null,
+            "created_at": "2026-01-19T18:10:44.341Z",
+            "updated_at": "2026-01-19T18:10:44.341Z"
+        }
+    },
+    {
+        "model": "bookings.ticket",
+        "pk": 10,
+        "fields": {
+            "ticket_code": "4B0A-475465",
+            "event": "4b0a5db0-0566-4350-92e7-639190c2d5e8",
+            "ticket_type": "9bfc6741-fcc1-48a7-9e15-b5a6ffe7a9ef",
+            "order": 3,
+            "user": 3,
+            "seat_number": null,
+            "customer_name": "user2",
+            "customer_email": "user2@example.com",
+            "status": "PAID",
+            "is_used": false,
+            "checkin_at": null,
+            "created_at": "2026-01-19T18:10:44.345Z",
+            "updated_at": "2026-01-19T18:10:44.345Z"
+        }
+    },
+    {
+        "model": "payments.paymenttransaction",
+        "pk": 1,
+        "fields": {
+            "user": 1,
+            "order_id": "ORD-1768846155180",
+            "transaction_id": "ITEMS:60bb408c-e58a-405b-b074-11a6638ed3db-2,1da213fb-9043-406f-ae68-c2ee72e8d13c-2|EVENT:08bec737-7a3d-4298-af86-217d48478f50|PROVIDER_REF:cs_test_a1rENnv8Q5VA56OL8LF03vy8lvYLpIgR3sTiQJLYokIGpSuCwBmwfEbBle",
+            "provider": "stripe",
+            "amount": "2400000",
+            "status": "SUCCESS",
+            "raw_response": {},
+            "created_at": "2026-01-19T18:09:17.209Z"
+        }
+    },
+    {
+        "model": "payments.paymenttransaction",
+        "pk": 2,
+        "fields": {
+            "user": 2,
+            "order_id": "ORD-1768846199113",
+            "transaction_id": "ITEMS:f6a9fe63-17ae-436a-ac74-20dfcd2d23b7-3|EVENT:8b67ba77-8c6f-4d3e-939d-8abca6f9395d|PROVIDER_REF:cs_test_a1XMRaangoS8GAL6a6d4XPxCmpELWpzTSPiD1ai0HoPSIOUQgcFs8s1N0u",
+            "provider": "stripe",
+            "amount": "15000000",
+            "status": "SUCCESS",
+            "raw_response": {},
+            "created_at": "2026-01-19T18:10:00.160Z"
+        }
+    },
+    {
+        "model": "payments.paymenttransaction",
+        "pk": 3,
+        "fields": {
+            "user": 3,
+            "order_id": "ORD-1768846233362",
+            "transaction_id": "ITEMS:daddd214-bb10-470f-98db-82bab41dc7ad-1,a482ad30-c961-4afb-be13-d1a074be0cbf-1,9bfc6741-fcc1-48a7-9e15-b5a6ffe7a9ef-1|EVENT:4b0a5db0-0566-4350-92e7-639190c2d5e8|PROVIDER_REF:cs_test_a1cEYmEaq5Lz35IksZQTlbLop8cZDLqrvvt4DseEp1bM9WHDs9ro77fFwA",
+            "provider": "stripe",
+            "amount": "7100000",
+            "status": "SUCCESS",
+            "raw_response": {},
+            "created_at": "2026-01-19T18:10:34.395Z"
+        }
+    }
+]

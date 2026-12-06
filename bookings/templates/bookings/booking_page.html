@@ -1,0 +1,298 @@
+{% extends 'events/base.html' %}
+{% load humanize %}
+
+{# ================================================================== #}
+{# Template: Trang Đặt Vé (Booking Page)                              #}
+{# Context: event (Sự kiện), ticket_types (Các loại vé)               #}
+{# Mô tả: Giao diện chọn vé, xem sơ đồ và tóm tắt thanh toán.         #}
+{# Tái cấu trúc: Sử dụng data-attributes để xử lý JS sạch sẽ hơn.     #}
+{# ================================================================== #}
+
+{% block title %}Đặt vé: {{ event.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto py-10">
+    <nav class="flex text-sm text-gray-500 mb-6" aria-label="Breadcrumb">
+        <a href="{% url 'events:home' %}" class="hover:text-indigo-600 transition-colors">Trang chủ</a>
+        <span class="mx-2">/</span>
+        <a href="{% url 'events:event_detail' event.id %}" class="hover:text-indigo-600 transition-colors">{{ event.name }}</a>
+        <span class="mx-2">/</span>
+        <span class="text-gray-900 font-medium">Chọn vé</span>
+    </nav>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <div class="lg:col-span-2">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-6 border-b border-gray-100 bg-gray-50">
+                    <h2 class="text-xl font-bold text-gray-900">Chọn loại vé</h2>
+                    <p class="text-sm text-gray-500">Vui lòng chọn số lượng vé bạn muốn mua.</p>
+                </div>
+
+                {% if event.seat_map %}
+                <div class="p-6 border-b border-gray-100">
+                    <h3 class="font-bold text-gray-900 mb-3 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0121 18.382V7.618a1 1 0 01-.553-.894L15 7m0 13V7"></path>
+                        </svg>
+                        Sơ đồ khu vực
+                    </h3>
+                    
+                    <div class="relative group cursor-zoom-in overflow-hidden rounded-lg border border-gray-200" onclick="bookingManager.openMapModal()">
+                        <img src="{{ event.seat_map.url }}" alt="Sơ đồ ghế" class="w-full h-auto object-cover transform group-hover:scale-105 transition-transform duration-300">
+                        <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 flex items-center justify-center transition-all">
+                            <span class="bg-white/90 text-gray-800 px-3 py-1 rounded-full text-xs font-bold shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
+                                🔍 Phóng to
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <form id="booking-form" method="POST" action="{% url 'bookings:create' event.id %}">
+                    {% csrf_token %}
+                    
+                    <div class="divide-y divide-gray-100">
+                        {% for ticket in ticket_types %}
+                        <div class="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-gray-50 transition">
+                            <div class="flex-grow">
+                                <h3 class="font-bold text-gray-800 text-lg">{{ ticket.name }}</h3>
+                                <p class="text-sm text-gray-500 mt-1">{{ ticket.description|default:"Không có mô tả thêm" }}</p>
+                                <div class="mt-2 flex items-center gap-4">
+                                    <span class="text-emerald-600 font-bold text-xl">{{ ticket.price|intcomma }} đ</span>
+                                    {% if ticket.remaining_quantity <= 10 %}
+                                        <span class="text-xs font-bold text-red-600 bg-red-100 px-2 py-1 rounded">Chỉ còn {{ ticket.remaining_quantity }} vé</span>
+                                    {% else %}
+                                        <span class="text-xs text-gray-400">Còn {{ ticket.remaining_quantity }} vé</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <button type="button" 
+                                    class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center text-gray-500 hover:bg-gray-100 disabled:opacity-50"
+                                    data-action="decrease"
+                                    data-id="{{ ticket.id }}"
+                                    data-price="{{ ticket.price }}"
+                                    data-name="{{ ticket.name }}"
+                                    onclick="bookingManager.handleQtyChange(this)">
+                                    -
+                                </button>
+                                
+                                <input type="number" 
+                                    name="ticket_qty_{{ ticket.id }}" 
+                                    id="qty_{{ ticket.id }}" 
+                                    value="0" 
+                                    min="0" 
+                                    max="{{ ticket.remaining_quantity }}"
+                                    readonly
+                                    class="w-12 text-center border-none font-bold text-gray-900 focus:ring-0 bg-transparent">
+                                
+                                <button type="button" 
+                                    class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center text-indigo-600 hover:bg-indigo-50"
+                                    data-action="increase"
+                                    data-id="{{ ticket.id }}"
+                                    data-price="{{ ticket.price }}"
+                                    data-name="{{ ticket.name }}"
+                                    onclick="bookingManager.handleQtyChange(this)">
+                                    +
+                                </button>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="p-12 text-center text-gray-500">
+                            Hiện tại sự kiện này đã hết vé hoặc chưa mở bán.
+                        </div>
+                        {% endfor %}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="lg:col-span-1">
+            <div class="sticky top-24 bg-white rounded-xl shadow-lg border border-indigo-100 p-6">
+                <h3 class="font-bold text-gray-900 text-lg mb-4">Thông tin thanh toán</h3>
+                
+                <div class="flex gap-3 mb-6">
+                    {% if event.banner %}
+                    <img src="{{ event.banner.url }}" class="w-16 h-16 rounded object-cover" alt="Banner">
+                    {% else %}
+                    <div class="w-16 h-16 bg-gray-200 rounded flex items-center justify-center text-gray-400">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    </div>
+                    {% endif %}
+                    <div>
+                        <h4 class="font-bold text-sm line-clamp-2">{{ event.name }}</h4>
+                        <p class="text-xs text-gray-500 mt-1">{{ event.start_time|date:"d/m/Y H:i" }}</p>
+                    </div>
+                </div>
+
+                <div class="border-t border-dashed border-gray-200 py-4 space-y-2 text-sm" id="cart-items">
+                    <p class="text-gray-400 italic text-center">Chưa chọn vé nào</p>
+                </div>
+
+                <div class="border-t border-gray-200 pt-4 mt-2 flex justify-between items-center">
+                    <span class="font-bold text-gray-900">Tổng cộng</span>
+                    <span class="font-bold text-2xl text-indigo-600" id="total-price">0 đ</span>
+                </div>
+
+                <button onclick="document.getElementById('booking-form').submit()" id="btn-submit" disabled class="w-full mt-6 bg-indigo-600 text-white py-3 rounded-lg font-bold hover:bg-indigo-700 transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
+                    Tiếp tục thanh toán
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="mapModal" class="fixed inset-0 z-[100] hidden bg-black bg-opacity-90 backdrop-blur-sm transition-opacity" onclick="bookingManager.closeMapModal()">
+    <span class="absolute top-4 right-6 text-white text-4xl font-bold cursor-pointer hover:text-gray-300" role="button" aria-label="Đóng modal">&times;</span>
+    <div class="flex items-center justify-center h-full w-full p-4">
+        {% if event.seat_map %}
+        <img id="modalImg" src="{{ event.seat_map.url }}" class="max-h-full max-w-full rounded shadow-2xl object-contain" alt="Sơ đồ ghế chi tiết">
+        {% endif %}
+    </div>
+    <p class="absolute bottom-4 left-0 right-0 text-center text-white/70 text-sm pointer-events-none">Nhấn vào khoảng trống để đóng</p>
+</div>
+
+<script>
+    /**
+     * Module Quản lý Đặt vé (Booking Manager)
+     * Xử lý logic cập nhật số lượng, hiển thị giỏ hàng và modal sơ đồ.
+     */
+    const bookingManager = (function() {
+        // Trạng thái (Lưu trữ giỏ hàng tạm thời)
+        let cart = {};
+        
+        // Các phần tử DOM cần thao tác
+        const elements = {
+            cartContainer: document.getElementById('cart-items'),
+            totalEl: document.getElementById('total-price'),
+            submitBtn: document.getElementById('btn-submit'),
+            mapModal: document.getElementById('mapModal')
+        };
+
+        // Hàm tiện ích: Định dạng tiền tệ VNĐ
+        const formatCurrency = (amount) => {
+            return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+        };
+
+        /**
+         * Xử lý sự kiện click từ các nút + / -
+         * Đọc dữ liệu từ thuộc tính data-* của nút bấm để tránh lỗi cú pháp trong editor.
+         * @param {HTMLElement} btnElement - Nút vừa được nhấn
+         */
+        function handleQtyChange(btnElement) {
+            // Đọc dữ liệu từ dataset
+            const id = btnElement.dataset.id;
+            const price = parseFloat(btnElement.dataset.price);
+            const name = btnElement.dataset.name;
+            const action = btnElement.dataset.action;
+            
+            const change = (action === 'increase') ? 1 : -1;
+
+            updateQty(id, change, price, name);
+        }
+
+        /**
+         * Cập nhật số lượng vé và tính toán lại giỏ hàng
+         */
+        function updateQty(id, change, price, name) {
+            const input = document.getElementById(`qty_${id}`);
+            if (!input) return;
+
+            const currentQty = parseInt(input.value) || 0;
+            const maxQty = parseInt(input.getAttribute('max')) || 0;
+            
+            let newQty = currentQty + change;
+            
+            // Kiểm tra tính hợp lệ
+            if (newQty < 0) newQty = 0;
+            if (newQty > maxQty) {
+                alert("Đã đạt số lượng tối đa cho loại vé này!");
+                return;
+            }
+            
+            // Cập nhật giao diện & Trạng thái giỏ hàng
+            input.value = newQty;
+            
+            if (newQty > 0) {
+                cart[id] = {qty: newQty, price: price, name: name};
+            } else {
+                delete cart[id];
+            }
+            
+            renderCart();
+        }
+
+        /**
+         * Vẽ lại giao diện giỏ hàng ở cột bên phải
+         */
+        function renderCart() {
+            elements.cartContainer.innerHTML = '';
+            let total = 0;
+            let hasItems = false;
+
+            for (const [id, item] of Object.entries(cart)) {
+                const subtotal = item.qty * item.price;
+                total += subtotal;
+                hasItems = true;
+
+                const div = document.createElement('div');
+                div.className = "flex justify-between animate-fade-in";
+                div.innerHTML = `
+                    <span class="text-gray-600">${item.qty}x ${item.name}</span>
+                    <span class="font-medium">${formatCurrency(subtotal)}</span>
+                `;
+                elements.cartContainer.appendChild(div);
+            }
+
+            // Ẩn/Hiện nút thanh toán tùy thuộc có vé hay không
+            if (!hasItems) {
+                elements.cartContainer.innerHTML = '<p class="text-gray-400 italic text-center">Chưa chọn vé nào</p>';
+                elements.submitBtn.disabled = true;
+            } else {
+                elements.submitBtn.disabled = false;
+            }
+
+            elements.totalEl.innerText = formatCurrency(total);
+        }
+
+        // --- Logic xử lý Modal Sơ đồ ---
+        function openMapModal() {
+            if (elements.mapModal) {
+                elements.mapModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden'; // Khóa cuộn trang
+            }
+        }
+
+        function closeMapModal() {
+            if (elements.mapModal) {
+                elements.mapModal.classList.add('hidden');
+                document.body.style.overflow = 'auto'; // Mở lại cuộn trang
+            }
+        }
+
+        // --- Hàm khởi tạo ---
+        function init() {
+            // Reset các ô nhập liệu về 0 khi tải trang
+            document.querySelectorAll('input[type="number"]').forEach(input => input.value = 0);
+            
+            // Lắng nghe phím ESC để đóng modal
+            document.addEventListener('keydown', function(event) {
+                if (event.key === "Escape") closeMapModal();
+            });
+        }
+
+        // Xuất các hàm cần thiết ra ngoài (Public API)
+        return {
+            handleQtyChange,
+            openMapModal,
+            closeMapModal,
+            init
+        };
+    })();
+
+    // Khởi chạy khi DOM đã sẵn sàng
+    document.addEventListener('DOMContentLoaded', bookingManager.init);
+</script>
+{% endblock %}

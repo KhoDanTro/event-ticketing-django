@@ -1,0 +1,108 @@
+{% extends "events/base.html" %}
+
+{# Template: Trang Cài đặt & Gửi duyệt sự kiện dành cho Organizer #}
+{# Context: event, messages #}
+
+{% block content %}
+<div class="min-h-[calc(100vh-64px)] bg-gray-50 flex">
+    
+    {% include "events/includes/organizer_sidebar.html" with active_tab='settings' %}
+
+    <main class="flex-1 p-8 overflow-y-auto">
+        <h1 class="text-2xl font-bold text-gray-900 mb-6">Cài đặt & Xuất bản</h1>
+        
+        {% if messages %}
+            <div class="mb-6 space-y-2">
+                {% for message in messages %}
+                    <div class="p-4 rounded-lg shadow-sm border text-sm font-medium
+                        {% if message.tags == 'success' %}bg-green-50 text-green-700 border-green-200
+                        {% else %}bg-red-50 text-red-700 border-red-200{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-8">
+            <div class="p-6 border-b border-gray-100 bg-gray-50">
+                <h3 class="text-lg font-bold text-gray-900">Trạng thái hiện tại</h3>
+            </div>
+            
+            <div class="p-6">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="flex items-start gap-4">
+                        <div class="p-3 rounded-full shrink-0
+                            {% if event.status == 'DRAFT' %}bg-gray-100 text-gray-500
+                            {% elif event.status == 'PENDING' %}bg-yellow-100 text-yellow-600
+                            {% elif event.status == 'PUBLISHED' %}bg-green-100 text-green-600
+                            {% elif event.status == 'CANCELED' %}bg-red-100 text-red-600{% endif %}">
+                            
+                            {% if event.status == 'DRAFT' %}
+                                <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                            {% elif event.status == 'PENDING' %}
+                                <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            {% elif event.status == 'PUBLISHED' %}
+                                <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            {% else %}
+                                <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            {% endif %}
+                        </div>
+
+                        <div>
+                            <h4 class="text-xl font-bold 
+                                {% if event.status == 'DRAFT' %}text-gray-700
+                                {% elif event.status == 'PENDING' %}text-yellow-700
+                                {% elif event.status == 'PUBLISHED' %}text-green-700
+                                {% else %}text-red-700{% endif %}">
+                                {{ event.get_status_display }}
+                            </h4>
+                            
+                            <p class="text-gray-500 mt-1 max-w-lg">
+                                {% if event.status == 'DRAFT' %}
+                                    Sự kiện đang ở chế độ chỉnh sửa. Khách hàng chưa thể nhìn thấy hoặc mua vé. Hãy hoàn thiện thông tin và gửi duyệt.
+                                {% elif event.status == 'PENDING' %}
+                                    Sự kiện đang được Ban quản trị xem xét. Vui lòng chờ thông báo qua email trong vòng 24h.
+                                {% elif event.status == 'PUBLISHED' %}
+                                    Tuyệt vời! Sự kiện đang diễn ra công khai. Khách hàng có thể mua vé ngay bây giờ.
+                                {% elif event.status == 'CANCELED' %}
+                                    Sự kiện này đã bị hủy. Hệ thống đã đóng cổng bán vé.
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-3 min-w-[200px]">
+                        {% if event.status == 'DRAFT' %}
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="publish">
+                                <button type="submit" class="w-full px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-bold shadow-md transition-all flex justify-center items-center">
+                                    🚀 Gửi duyệt ngay
+                                </button>
+                            </form>
+                        {% elif event.status == 'PUBLISHED' %}
+                            <form method="post" onsubmit="return confirm('CẢNH BÁO: Hành động này sẽ dừng bán vé ngay lập tức. Bạn có chắc chắn muốn hủy sự kiện?')">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="cancel">
+                                <button type="submit" class="w-full px-6 py-3 bg-white border border-red-300 text-red-600 rounded-lg hover:bg-red-50 font-bold shadow-sm transition-all flex justify-center items-center">
+                                    ✕ Hủy sự kiện
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center opacity-75">
+            <div class="inline-block p-4 bg-gray-100 rounded-full mb-4">
+                <svg class="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            </div>
+            <h3 class="text-lg font-bold text-gray-900 mb-2">Cài đặt nâng cao (Sắp ra mắt)</h3>
+            <p class="text-gray-500 max-w-md mx-auto">
+                Chúng tôi đang phát triển các tính năng như: Cấu hình hoàn vé tự động, Tùy chỉnh form đăng ký, Mã giảm giá và Tích hợp Facebook Pixel.
+            </p>
+        </div>
+    </main>
+</div>
+{% endblock %}

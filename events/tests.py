@@ -127,3 +127,21 @@ class FinanceTests(TestCase):
         self.assertFalse(WithdrawalRequest.objects.exists())
         self.client.post("/organizer/finance/", {"amount": "300000"})
         self.assertEqual(WithdrawalRequest.objects.get().amount, 300000)
+
+
+class SeedDemoCommandTests(TestCase):
+    def test_seed_demo_creates_consistent_data(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+        from django.db.models import Sum
+
+        from bookings.models import Ticket
+
+        call_command("seed_demo", customers=30, stdout=StringIO())
+        self.assertTrue(PaymentTransaction.objects.filter(status="SUCCESS").exists())
+        # Số vé phát ra = tổng số lượng trong các đơn thành công
+        sold = PaymentTransaction.objects.filter(status="SUCCESS").aggregate(q=Sum("items__quantity"))["q"]
+        self.assertEqual(Ticket.objects.count(), sold)
+        for tt in TicketType.objects.all():
+            self.assertGreaterEqual(tt.remaining_quantity, 0)

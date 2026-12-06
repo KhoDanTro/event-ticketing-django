@@ -181,10 +181,9 @@
                     'Content-Type': 'application/json',
                     'X-CSRFToken': csrfToken
                 },
+                // Mã đơn và số tiền do server tự tính, client chỉ gửi lựa chọn vé
                 body: JSON.stringify({
-                    order_id: `ORD-${Date.now()}`,
-                    amount: PAYMENT_CONFIG.amount,
-                    provider: provider, // Gửi 'zalopay' lên server
+                    provider: provider,
                     event_id: PAYMENT_CONFIG.eventId,
                     items: PAYMENT_CONFIG.seatsStr
                 })

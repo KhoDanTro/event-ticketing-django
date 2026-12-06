@@ -1,13 +1,14 @@
-import uuid
-from django.db import models
+import secrets
+
 from django.conf import settings
+from django.db import models
+
 
 def generate_ticket_code():
     """
-    Hàm utility để tạo mã vé ngẫu nhiên (UUID v4) dạng chuỗi.
-    Được sử dụng làm giá trị default cho trường ticket_code.
+    Mã vé ngẫu nhiên 64 bit (16 ký tự hex), đủ khó đoán để dùng làm mã QR soát vé.
     """
-    return str(uuid.uuid4())
+    return secrets.token_hex(8).upper()
 
 class Ticket(models.Model):
     """
@@ -67,23 +68,23 @@ class Ticket(models.Model):
 
     # --- Ticket Details ---
     seat_number = models.CharField(
-        max_length=50, 
-        null=True, 
-        blank=True, 
+        max_length=50,
+        null=True,
+        blank=True,
         verbose_name="Số ghế"
     )
-    
+
     customer_name = models.CharField(
-        max_length=255, 
-        null=True, 
-        blank=True, 
+        max_length=255,
+        null=True,
+        blank=True,
         verbose_name="Tên khách hàng"
     )
-    
+
     customer_email = models.CharField(
-        max_length=255, 
-        null=True, 
-        blank=True, 
+        max_length=255,
+        null=True,
+        blank=True,
         verbose_name="Email khách hàng"
     )
 
@@ -95,14 +96,9 @@ class Ticket(models.Model):
         verbose_name="Trạng thái"
     )
 
-    is_used = models.BooleanField(
-        default=False, 
-        verbose_name="Đã sử dụng"
-    )
-
     checkin_at = models.DateTimeField(
-        null=True, 
-        blank=True, 
+        null=True,
+        blank=True,
         verbose_name="Thời gian check-in"
     )
 
@@ -119,9 +115,6 @@ class Ticket(models.Model):
     def __str__(self):
         return str(self.ticket_code)
 
-    def get_qr_url(self):
-        """
-        Tạo URL chứa ảnh QR Code dựa trên mã vé.
-        Sử dụng dịch vụ bên thứ 3 (goqr.me hoặc qrserver).
-        """
-        return f"https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={self.ticket_code}"
+    @property
+    def is_checked_in(self):
+        return self.status == 'CHECKED_IN'

@@ -1,8 +1,8 @@
-from django.contrib import admin
-from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib import admin
 from django.contrib.auth import views as auth_views
+from django.urls import include, path
 
 urlpatterns = [
     # Trang quản trị mặc định của Django
@@ -13,7 +13,6 @@ urlpatterns = [
 
     # Ứng dụng Quản lý người dùng
     path('users/', include('users.urls')),
-    path('auth/', include('users.urls')),
 
     # Hệ thống xác thực (Đăng nhập / Đăng xuất)
     path('login/', auth_views.LoginView.as_view(template_name='users/login.html'), name='login'),
@@ -31,8 +30,6 @@ urlpatterns = [
     # Cổng quản trị viên (Custom Admin Portal)
     path('portal/', include('core_admin.urls')),
 
-    # Trình soạn thảo văn bản CKEditor
-    path('ckeditor/', include('ckeditor_uploader.urls')),
 ]
 
 # Cấu hình phục vụ file Media (Ảnh upload) trong môi trường Debug

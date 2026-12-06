@@ -1,80 +1,63 @@
-import json
-from django.shortcuts import render, get_object_or_404
-from django.views import View
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Sum
+from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate
-from django.core.exceptions import PermissionDenied
+from django.shortcuts import render
+from django.views import View
 
-# Import Models
-from events.models import Event
+from events.permissions import EventAccessMixin
+from payments.models import OrderItem, PaymentTransaction
 
-# Xử lý trường hợp app payments chưa được cài đặt
-try:
-    from payments.models import PaymentTransaction
-except ImportError:
-    PaymentTransaction = None
 
-class OrganizerReportView(LoginRequiredMixin, View):
-    """
-    View hiển thị báo cáo thống kê doanh thu và vé cho Organizer.
-    """
+def event_report(event):
+    """Số liệu báo cáo của một sự kiện (dùng cho trang báo cáo và test)."""
+    paid = PaymentTransaction.objects.filter(event=event, status=PaymentTransaction.Status.SUCCESS)
+    tickets = event.tickets.exclude(status='CANCELLED')
+    total_tickets = tickets.count()
+    checked_in = tickets.filter(status='CHECKED_IN').count()
+
+    daily = (paid.annotate(day=TruncDate('paid_at'))
+             .values('day').annotate(revenue=Sum('amount')).order_by('day'))
+
+    # Doanh thu theo loại vé = sum(quantity * unit_price), tính trong Python cho gọn và dễ kiểm tra
+    type_rows = {}
+    for item in OrderItem.objects.filter(order__in=paid).select_related('ticket_type'):
+        row = type_rows.setdefault(item.ticket_type_id, {
+            'name': item.ticket_type.name,
+            'capacity': item.ticket_type.total_quantity,
+            'sold': 0, 'revenue': 0,
+        })
+        row['sold'] += item.quantity
+        row['revenue'] += int(item.quantity * item.unit_price)
+    for row in type_rows.values():
+        row['sell_through'] = round(row['sold'] / row['capacity'] * 100, 1) if row['capacity'] else 0
+
+    orders = PaymentTransaction.objects.filter(event=event).aggregate(
+        total=Count('id'),
+        success=Count('id', filter=Q(status=PaymentTransaction.Status.SUCCESS)),
+    )
+
+    return {
+        'total_revenue': int(paid.aggregate(s=Sum('amount'))['s'] or 0),
+        'total_tickets': total_tickets,
+        'checked_in': checked_in,
+        'checkin_rate': round(checked_in / total_tickets * 100, 1) if total_tickets else 0,
+        'orders_total': orders['total'],
+        'conversion_rate': round(orders['success'] / orders['total'] * 100, 1) if orders['total'] else 0,
+        'labels': [d['day'].strftime('%d/%m') for d in daily if d['day']],
+        'values': [int(d['revenue']) for d in daily if d['day']],
+        'by_type': sorted(type_rows.values(), key=lambda r: -r['revenue']),
+    }
+
+
+class OrganizerReportView(EventAccessMixin, View):
+    """Báo cáo doanh thu, vé, check-in cho ban tổ chức (quyền manage)."""
+    access = 'manage'
+
     def get(self, request, event_id):
-        event = get_object_or_404(Event, pk=event_id)
-        
-        # Kiểm tra quyền sở hữu sự kiện
-        if event.organizer != request.user:
-            return render(request, '403_forbidden.html', status=403)
-
-        # 1. Thống kê vé
-        # Lưu ý: Cần đảm bảo model Ticket có related_name='tickets'
-        total_tickets = event.tickets.count() 
-        checked_in_tickets = event.tickets.filter(status='CHECKED_IN').count() # Hoặc filter(is_used=True) tùy model
-        
-        # 2. Tính toán doanh thu
-        total_revenue = 0
-        dates = []
-        revenues = []
-
-        if PaymentTransaction:
-            # Lọc các giao dịch thành công liên quan đến event_id
-            # Lưu ý: Do ta lưu event_id trong transaction_id dạng metadata "EVENT:UUID"
-            revenue_qs = PaymentTransaction.objects.filter(
-                status='SUCCESS', 
-                transaction_id__contains=f"EVENT:{event.id}"
-            )
-            
-            # Tính tổng doanh thu toàn thời gian
-            agg_data = revenue_qs.aggregate(total=Sum('amount'))
-            total_revenue = agg_data['total'] or 0
-
-            # Tính doanh thu theo ngày để vẽ biểu đồ
-            daily_stats = revenue_qs.annotate(
-                date=TruncDate('created_at')
-            ).values('date').annotate(
-                daily_revenue=Sum('amount')
-            ).order_by('date')
-
-            # Chuẩn bị dữ liệu cho Chart.js
-            dates = [item['date'].strftime('%d/%m') for item in daily_stats]
-            revenues = [float(item['daily_revenue']) for item in daily_stats]
-
-        # 3. Tính tỷ lệ Check-in (tránh lỗi chia cho 0)
-        checkin_rate = 0
-        if total_tickets > 0:
-            checkin_rate = round((checked_in_tickets / total_tickets * 100), 1)
-
-        context = {
-            'event': event,
-            'stats': {
-                'total_revenue': total_revenue,
-                'total_tickets': total_tickets,
-                'checked_in': checked_in_tickets,
-                'checkin_rate': checkin_rate
-            },
-            # Serialize dữ liệu biểu đồ sang JSON string để template dùng
-            'chart_labels': json.dumps(dates),
-            'chart_data': json.dumps(revenues),
-        }
-        
-        return render(request, 'reports/report.html', context)
+        data = event_report(self.event)
+        return render(request, 'reports/report.html', {
+            'event': self.event,
+            'stats': data,
+            # Truyền list trực tiếp cho json_script (trước đây json.dumps hai lần làm hỏng biểu đồ)
+            'chart_labels': data['labels'],
+            'chart_data': data['values'],
+        })

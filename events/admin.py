@@ -1,6 +1,8 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import Venue, Event, TicketType, EventMember
+
+from .models import Event, EventMember, TicketType, Venue
+
 
 # 1. Quản lý Địa điểm
 @admin.register(Venue)
@@ -29,22 +31,22 @@ class EventMemberInline(admin.TabularInline):
 class EventAdmin(admin.ModelAdmin):
     # Các cột hiển thị ngoài danh sách
     list_display = ('display_banner', 'name', 'organizer', 'venue', 'status', 'start_time', 'is_sales_paused')
-    
+
     # Click vào tên hoặc ảnh để vào sửa
     list_display_links = ('display_banner', 'name')
-    
+
     # Bộ lọc bên phải
     list_filter = ('status', 'is_sales_paused', 'start_time', 'created_at')
-    
+
     # Thanh tìm kiếm
     search_fields = ('name', 'organizer__username', 'organizer__email', 'venue__name')
-    
+
     # Thay thế dropdown bằng popup tìm kiếm cho Venue và Organizer
     raw_id_fields = ('organizer', 'venue')
-    
+
     # Các bảng con nhúng vào
     inlines = [TicketTypeInline, EventMemberInline]
-    
+
     # Các hành động (Actions) chọn nhiều dòng
     actions = ['make_published', 'make_canceled']
 

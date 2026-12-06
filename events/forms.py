@@ -1,5 +1,6 @@
 from django import forms
-from .models import Event
+
+from .models import Event, TicketType
 
 TEXT_INPUT_CLASS = (
     "mt-1 block w-full rounded-md border-gray-300 shadow-sm "
@@ -20,10 +21,10 @@ class EventForm(forms.ModelForm):
     class Meta:
         model = Event
         fields = [
-            'name', 'description', 'banner', 'poster', 'seat_map', 
+            'name', 'description', 'banner', 'poster', 'seat_map',
             'start_time', 'end_time', 'location', 'venue'
         ]
-        
+
         labels = {
             'name': 'Tên sự kiện',
             'description': 'Mô tả chi tiết',
@@ -39,24 +40,24 @@ class EventForm(forms.ModelForm):
         # Gán Widget và Class (Lúc này Meta có thể nhìn thấy biến toàn cục bên ngoài)
         widgets = {
             'name': forms.TextInput(attrs={
-                'class': TEXT_INPUT_CLASS, 
+                'class': TEXT_INPUT_CLASS,
                 'placeholder': 'VD: Đại nhạc hội EDM 2025'
             }),
             'description': forms.Textarea(attrs={
-                'class': TEXT_INPUT_CLASS, 
+                'class': TEXT_INPUT_CLASS,
                 'rows': 5,
                 'placeholder': 'Mô tả chi tiết về sự kiện, nghệ sĩ tham gia, lưu ý...'
             }),
             'start_time': forms.DateTimeInput(attrs={
-                'class': TEXT_INPUT_CLASS, 
+                'class': TEXT_INPUT_CLASS,
                 'type': 'datetime-local'
             }),
             'end_time': forms.DateTimeInput(attrs={
-                'class': TEXT_INPUT_CLASS, 
+                'class': TEXT_INPUT_CLASS,
                 'type': 'datetime-local'
             }),
             'location': forms.TextInput(attrs={
-                'class': TEXT_INPUT_CLASS, 
+                'class': TEXT_INPUT_CLASS,
                 'placeholder': 'Nhập địa chỉ cụ thể nếu không chọn Venue phía trên'
             }),
             'venue': forms.Select(attrs={
@@ -90,3 +91,25 @@ class EventForm(forms.ModelForm):
             self.add_error('location', error_msg)
 
         return cleaned_data
+
+class TicketTypeForm(forms.ModelForm):
+    """Form thêm loại vé, có kiểm tra giá và số lượng ở server."""
+    quantity = forms.IntegerField(min_value=1, max_value=100000, label="Số lượng phát hành")
+
+    class Meta:
+        model = TicketType
+        fields = ['name', 'price', 'description']
+
+    def clean_price(self):
+        price = self.cleaned_data['price']
+        if price is None or price < 0:
+            raise forms.ValidationError("Giá vé không được âm.")
+        return price
+
+    def save(self, event, commit=True):
+        obj = super().save(commit=False)
+        obj.event = event
+        obj.total_quantity = obj.remaining_quantity = self.cleaned_data['quantity']
+        if commit:
+            obj.save()
+        return obj

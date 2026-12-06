@@ -1,0 +1,11 @@
+{% extends "events/base.html" %}
+{# Trang lỗi 404 dùng chung cho toàn site #}
+{% block title %}404 - Không tìm thấy trang{% endblock %}
+{% block content %}
+<div class="max-w-xl mx-auto text-center py-24 px-4">
+    <p class="text-6xl font-extrabold text-indigo-600">404</p>
+    <h1 class="mt-4 text-2xl font-bold text-gray-900">Không tìm thấy trang</h1>
+    <p class="mt-2 text-gray-500">Trang hoặc sự kiện bạn tìm không tồn tại, hoặc chưa được công khai.</p>
+    <a href="{% url 'events:home' %}" class="inline-block mt-8 px-5 py-2.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Về trang chủ</a>
+</div>
+{% endblock %}

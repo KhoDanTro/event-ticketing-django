@@ -1,316 +1,237 @@
-import os
-import time
-import json
-import hmac
-import hashlib
-import urllib.parse
-import requests
-import uuid
+"""
+Nghiệp vụ đơn hàng: kiểm tra giỏ vé, tạo đơn, xác nhận thanh toán, hoàn tiền.
+
+Mọi thay đổi tồn kho và trạng thái đơn chạy trong transaction.atomic và khóa
+dòng (select_for_update) để hai request đồng thời không bán vượt số vé hay
+phát vé hai lần cho cùng một đơn.
+"""
+from __future__ import annotations
+
 import logging
-from abc import ABC, abstractmethod
+import secrets
+import uuid
 from dataclasses import dataclass
-from datetime import datetime
-from typing import Dict, Any, Optional
 
-from django.conf import settings
 from django.db import transaction
-from django.contrib.auth import get_user_model
+from django.db.models import F
+from django.utils import timezone
 
-# Import Models
-from .models import WalletTransaction
+from bookings.models import Ticket
+from events.models import TicketType
 
-# Import 3rd Party Libs
-import stripe
+from .gateways import VerifyResult
+from .models import OrderItem, PaymentTransaction, WalletTransaction
 
-# Setup Logger
 logger = logging.getLogger(__name__)
-User = get_user_model()
 
-# CẤU HÌNH CỔNG THANH TOÁN
-# Mọi khóa đọc từ biến môi trường (xem .env.example). Không ghi khóa vào mã nguồn.
-
-# 1. Cấu hình chung
-SITE_DOMAIN = getattr(settings, 'SITE_URL', "http://127.0.0.1:8000")
-
-# 2. ZaloPay Sandbox
-ZALOPAY_CONFIG = {
-    "APP_ID": int(os.getenv("ZALOPAY_APP_ID", "0") or 0),
-    "KEY1": os.getenv("ZALOPAY_KEY1", ""),
-    "KEY2": os.getenv("ZALOPAY_KEY2", ""),
-    "ENDPOINT": "https://sb-openapi.zalopay.vn/v2/create"
-}
-
-# 3. Stripe
-stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "")
-
-# 4. VNPay Sandbox
-VNPAY_CONFIG = {
-    "TMN_CODE": os.getenv("VNPAY_TMN_CODE", ""),
-    "HASH_SECRET": os.getenv("VNPAY_HASH_SECRET", ""),
-    "URL": "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
-}
+MAX_PER_TICKET_TYPE = 10  # giới hạn số vé mỗi loại trong một đơn
 
 
-# DATA CLASSES & INTERFACES
+class OrderError(Exception):
+    """Lỗi nghiệp vụ hiển thị được cho người dùng."""
+
 
 @dataclass
-class PaymentRequest:
-    order_id: str
-    amount: float
+class CartLine:
+    ticket_type: TicketType
+    quantity: int
 
-@dataclass
-class PaymentResponse:
-    success: bool
-    transaction_id: str
-    message: str
-    raw_response: Dict[str, Any]
-    payment_url: Optional[str] = None
-
-class IPaymentGateway(ABC):
-    """Interface chung cho tất cả các cổng thanh toán (Strategy Pattern)"""
-    @abstractmethod
-    def process_payment(self, request: PaymentRequest) -> PaymentResponse:
-        pass
+    @property
+    def subtotal(self):
+        return self.ticket_type.price * self.quantity
 
 
-# IMPLEMENTATION CÁC CỔNG THANH TOÁN
-
-class ZaloPayAdapter(IPaymentGateway):
-    def process_payment(self, request: PaymentRequest) -> PaymentResponse:
-        config = ZALOPAY_CONFIG
-        
-        # Format order_id theo yêu cầu Zalo: YYMMDD_xxx
-        # ZaloPay yêu cầu mã giao dịch phải là duy nhất mỗi ngày
-        trans_id = f"{datetime.now().strftime('%y%m%d')}_{request.order_id}"
-        
-        order = {
-            "app_id": config["APP_ID"],
-            "app_user": "DjangoUser",
-            "app_time": int(datetime.now().timestamp() * 1000),
-            "amount": int(request.amount),
-            "app_trans_id": trans_id,
-            "bank_code": "",
-            "embed_data": json.dumps({"redirecturl": f"{SITE_DOMAIN}/payments/success"}),
-            "item": json.dumps([]),
-            "description": f"Thanh toan don hang #{request.order_id}",
-        }
-
-        # Tạo chữ ký HMAC (Security Sign)
-        data_to_hash = "{}|{}|{}|{}|{}|{}|{}".format(
-            order["app_id"], order["app_trans_id"], order["app_user"],
-            order["amount"], order["app_time"], order["embed_data"], order["item"]
-        )
-        order["mac"] = hmac.new(
-            config["KEY1"].encode(), data_to_hash.encode(), hashlib.sha256
-        ).hexdigest()
-
+def parse_items(items_str: str) -> dict[str, int]:
+    """
+    "TICKET_TYPE_UUID-QTY,TICKET_TYPE_UUID-QTY" -> {uuid: qty}.
+    UUID có dấu '-', nên tách từ phải sang (rsplit).
+    """
+    result: dict[str, int] = {}
+    for part in (items_str or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        tt_id, sep, qty_str = part.rpartition("-")
+        if not sep:
+            raise OrderError("Dữ liệu vé không hợp lệ.")
         try:
-            response = requests.post(config["ENDPOINT"], json=order)
-            result = response.json()
-            
-            if result.get("return_code") == 1:
-                return PaymentResponse(
-                    success=True,
-                    transaction_id=trans_id,
-                    message="Success",
-                    raw_response=result,
-                    payment_url=result.get("order_url")
-                )
-            else:
-                logger.error(f"ZaloPay Error: {result}")
-                return PaymentResponse(
-                    success=False, 
-                    transaction_id="", 
-                    message=result.get("return_message", "Unknown Error"), 
-                    raw_response=result
-                )
-        except Exception as e:
-            logger.exception("ZaloPay Connection Error")
-            return PaymentResponse(success=False, transaction_id="", message=str(e), raw_response={})
+            uuid.UUID(tt_id)
+            qty = int(qty_str)
+        except ValueError:
+            raise OrderError("Dữ liệu vé không hợp lệ.") from None
+        result[tt_id] = result.get(tt_id, 0) + qty
+    return result
 
 
-class StripeAdapter(IPaymentGateway):
-    def process_payment(self, request: PaymentRequest) -> PaymentResponse:
-        try:
-            # Tạo Checkout Session trên Stripe
-            checkout_session = stripe.checkout.Session.create(
-                payment_method_types=['card'],
-                line_items=[{
-                    'price_data': {
-                        'currency': 'vnd',
-                        'product_data': {'name': f"Đơn hàng {request.order_id}"},
-                        'unit_amount': int(request.amount),
-                    },
-                    'quantity': 1,
-                }],
-                mode='payment',
-                success_url=f"{SITE_DOMAIN}/payments/success?session_id={{CHECKOUT_SESSION_ID}}",
-                cancel_url=f"{SITE_DOMAIN}/payments/cancel",
-                client_reference_id=request.order_id,
-            )
-            return PaymentResponse(
-                success=True,
-                transaction_id=checkout_session.id,
-                message="Success",
-                raw_response=checkout_session,
-                payment_url=checkout_session.url
-            )
-        except Exception as e:
-            logger.exception("Stripe Error")
-            return PaymentResponse(success=False, transaction_id="", message=str(e), raw_response={})
+class OrderService:
 
-
-class VNPayAdapter(IPaymentGateway):
-    def process_payment(self, request: PaymentRequest) -> PaymentResponse:
-        try:
-            # Mã tham chiếu giao dịch (Unique per request)
-            txn_ref = str(int(time.time()))
-            
-            vnp_Params = {
-                "vnp_Version": "2.1.0",
-                "vnp_Command": "pay",
-                "vnp_TmnCode": VNPAY_CONFIG["TMN_CODE"],
-                "vnp_Amount": int(request.amount) * 100, # VNPay yêu cầu nhân 100
-                "vnp_CurrCode": "VND",
-                "vnp_TxnRef": txn_ref,
-                "vnp_OrderInfo": f"Thanh toan {request.order_id}",
-                "vnp_OrderType": "other",
-                "vnp_Locale": "vn",
-                "vnp_ReturnUrl": f"{SITE_DOMAIN}/payments/success",
-                "vnp_IpAddr": "127.0.0.1", # Có thể lấy IP thật từ request nếu cần
-                "vnp_CreateDate": datetime.now().strftime('%Y%m%d%H%M%S'),
-            }
-
-            # Sắp xếp tham số để tạo hash
-            inputData = sorted(vnp_Params.items())
-            queryString = ""
-            seq = 0
-            for key, val in inputData:
-                if seq == 1:
-                    queryString = queryString + "&" + key + "=" + urllib.parse.quote_plus(str(val))
-                else:
-                    seq = 1
-                    queryString = key + "=" + urllib.parse.quote_plus(str(val))
-
-            # Tạo chữ ký bảo mật
-            hashValue = hmac.new(
-                VNPAY_CONFIG["HASH_SECRET"].encode('utf-8'), 
-                queryString.encode('utf-8'), 
-                hashlib.sha512
-            ).hexdigest()
-
-            payment_url = VNPAY_CONFIG["URL"] + "?" + queryString + "&vnp_SecureHash=" + hashValue
-
-            return PaymentResponse(
-                success=True,
-                transaction_id=txn_ref,
-                message="Success",
-                raw_response={},
-                payment_url=payment_url
-            )
-        except Exception as e:
-            logger.exception("VNPay Error")
-            return PaymentResponse(success=False, transaction_id="", message=str(e), raw_response={})
-
-
-# FACTORY & FACADE (Điểm truy cập chính)
-
-class PaymentGatewayFactory:
-    """Factory Pattern để khởi tạo Adapter dựa trên tên provider"""
     @staticmethod
-    def get_gateway(provider: str) -> IPaymentGateway:
-        provider = provider.lower()
-        if provider == 'zalopay': 
-            return ZaloPayAdapter()
-        elif provider == 'stripe': 
-            return StripeAdapter()
-        elif provider == 'vnpay': 
-            return VNPayAdapter()
-        else: 
-            raise ValueError(f"Cổng thanh toán '{provider}' không được hỗ trợ")  
+    def validate_cart(event, items_str: str) -> list[CartLine]:
+        if not event.is_on_sale:
+            raise OrderError("Sự kiện hiện không mở bán vé.")
+        wanted = parse_items(items_str)
+        if not wanted:
+            raise OrderError("Vui lòng chọn ít nhất một vé.")
+        types = {str(t.id): t for t in event.ticket_types.filter(id__in=wanted.keys())}
+        lines = []
+        for tt_id, qty in wanted.items():
+            tt = types.get(tt_id)
+            if tt is None:
+                raise OrderError("Loại vé không thuộc sự kiện này.")
+            if qty < 1 or qty > MAX_PER_TICKET_TYPE:
+                raise OrderError(f"Số lượng vé '{tt.name}' phải từ 1 đến {MAX_PER_TICKET_TYPE}.")
+            if qty > tt.remaining_quantity:
+                raise OrderError(f"Vé '{tt.name}' chỉ còn {tt.remaining_quantity} vé.")
+            lines.append(CartLine(tt, qty))
+        return lines
 
-class PaymentFactory:
-    """Facade Pattern giúp đơn giản hóa việc gọi thanh toán từ View"""
     @staticmethod
-    def get_payment_result(order_info: Dict[str, Any]) -> Dict[str, str]:
-        """
-        Input: order_info {'order_id': '...', 'amount': 1000, 'provider': 'vnpay'}
-        Output: {'url': '...', 'transaction_id': '...'}
-        """
-        req = PaymentRequest(
-            order_id=order_info.get('order_id'),
-            amount=order_info.get('amount')
+    def new_order_id() -> str:
+        # Chỉ gồm chữ và số để hợp lệ với mọi cổng (vnp_TxnRef, app_trans_id)
+        return f"ORD{timezone.now():%y%m%d}{secrets.token_hex(4).upper()}"
+
+    @staticmethod
+    @transaction.atomic
+    def create_order(user, event, lines: list[CartLine], provider: str) -> PaymentTransaction:
+        order = PaymentTransaction.objects.create(
+            user=user if user.is_authenticated else None,
+            event=event,
+            order_id=OrderService.new_order_id(),
+            provider=provider,
+            amount=sum(line.subtotal for line in lines),
+            status=PaymentTransaction.Status.PENDING,
         )
-        provider = order_info.get('provider')
-        
-        gateway = PaymentGatewayFactory.get_gateway(provider)
-        response = gateway.process_payment(req)
-        
-        if response.success:
-            return {
-                'url': response.payment_url,
-                'transaction_id': response.transaction_id
-            }
-        else:
-            raise Exception(f"Lỗi khởi tạo thanh toán: {response.message}")
+        OrderItem.objects.bulk_create([
+            OrderItem(order=order, ticket_type=line.ticket_type,
+                      quantity=line.quantity, unit_price=line.ticket_type.price)
+            for line in lines
+        ])
+        return order
+
+    @staticmethod
+    def confirm_payment(result: VerifyResult) -> PaymentTransaction | None:
+        """
+        Áp dụng kết quả đã xác thực từ cổng thanh toán vào đơn. Idempotent:
+        gọi nhiều lần (trang return + webhook) chỉ phát vé một lần.
+        """
+        if not result.valid or not result.order_id:
+            return None
+
+        with transaction.atomic():
+            order = (PaymentTransaction.objects.select_for_update()
+                     .filter(order_id=result.order_id).first())
+            if order is None:
+                logger.warning("Không tìm thấy đơn %s", result.order_id)
+                return None
+
+            if order.status != PaymentTransaction.Status.PENDING:
+                return order  # đã xử lý trước đó
+
+            order.raw_response = result.raw
+            if result.provider_ref:
+                order.provider_ref = result.provider_ref
+
+            if not result.paid:
+                order.status = PaymentTransaction.Status.FAILED
+                order.note = "Cổng thanh toán báo giao dịch không thành công."
+                order.save()
+                return order
+
+            if result.amount is not None and int(result.amount) != int(order.amount):
+                logger.critical("Số tiền không khớp đơn %s: cổng %s, đơn %s",
+                                order.order_id, result.amount, order.amount)
+                order.status = PaymentTransaction.Status.FAILED
+                order.note = "Số tiền thanh toán không khớp đơn hàng."
+                order.save()
+                return order
+
+            items = list(order.items.select_related("ticket_type"))
+            locked = {t.id: t for t in TicketType.objects.select_for_update()
+                      .filter(id__in=[i.ticket_type_id for i in items]).order_by("id")}
+
+            if any(locked[i.ticket_type_id].remaining_quantity < i.quantity for i in items):
+                # Khách đã trả tiền nhưng vé vừa hết: hoàn tiền vào ví, không phát vé
+                order.status = PaymentTransaction.Status.REFUNDED
+                order.note = "Hết vé khi xác nhận thanh toán, đã hoàn tiền vào ví."
+                order.paid_at = timezone.now()
+                order.save()
+                BankingService.process_refund(order, reason="Hết vé")
+                return order
+
+            tickets = []
+            for item in items:
+                tt = locked[item.ticket_type_id]
+                tt.remaining_quantity -= item.quantity
+                tt.save(update_fields=["remaining_quantity"])
+                for _ in range(item.quantity):
+                    tickets.append(Ticket(
+                        event=order.event, ticket_type=tt, order=order, user=order.user,
+                        status="PAID",
+                        customer_name=(order.user.get_full_name() or order.user.username) if order.user else "Khách",
+                        customer_email=order.user.email if order.user else "",
+                    ))
+            Ticket.objects.bulk_create(tickets)
+
+            order.status = PaymentTransaction.Status.SUCCESS
+            order.paid_at = timezone.now()
+            order.save()
+            logger.info("Đơn %s thanh toán thành công, phát %d vé", order.order_id, len(tickets))
+            return order
+
+    @staticmethod
+    def refund_order(order: PaymentTransaction, reason: str) -> bool:
+        """Hoàn tiền một đơn đã thanh toán: hủy vé, trả lại tồn kho, cộng tiền vào ví khách."""
+        with transaction.atomic():
+            order = PaymentTransaction.objects.select_for_update().get(pk=order.pk)
+            if order.status != PaymentTransaction.Status.SUCCESS:
+                return False
+            for item in order.items.all():
+                TicketType.objects.filter(pk=item.ticket_type_id).update(
+                    remaining_quantity=F("remaining_quantity") + item.quantity)
+            order.tickets.exclude(status="CANCELLED").update(status="CANCELLED")
+            order.status = PaymentTransaction.Status.REFUNDED
+            order.note = reason[:255]
+            order.save()
+            BankingService.process_refund(order, reason=reason)
+        return True
 
 
 class BankingService:
-    """
-    Service quản lý các nghiệp vụ ngân hàng giả lập (Hoàn tiền, Rút tiền)
-    """
-    
-    @staticmethod
-    def process_refund(order_id: str, amount: float, customer_email: str) -> Dict[str, Any]:
-        """
-        Xử lý hoàn tiền: 
-        1. Giả lập kết nối ngân hàng
-        2. Cộng tiền vào ví WalletTransaction
-        """
-        logger.info(f"[WALLET] Đang xử lý hoàn tiền đơn: {order_id}...")
-        
-        # Giả lập độ trễ mạng
-        time.sleep(0.5) 
-
-        try:
-            # Atomic Transaction để đảm bảo tính toàn vẹn dữ liệu
-            with transaction.atomic():
-                # 1. Tìm user nhận tiền
-                try:
-                    user = User.objects.get(email=customer_email)
-                except User.DoesNotExist:
-                    logger.warning(f"[WALLET] Không tìm thấy user {customer_email}. Hoàn tiền dạng Guest.")
-                    return {'success': True, 'ref_code': 'GUEST-REFUND-NO-WALLET'}
-
-                # 2. Tạo giao dịch cộng tiền (REFUND)
-                WalletTransaction.objects.create(
-                    user=user,
-                    amount=amount, 
-                    transaction_type=WalletTransaction.Type.REFUND,
-                    description=f"Hoàn tiền vé sự kiện (Đơn: {order_id})"
-                )
-                
-                ref_code = f"REF-{uuid.uuid4().hex[:8].upper()}"
-                logger.info(f"[WALLET] Cộng {amount:,.0f}đ vào ví {user.username}. Ref: {ref_code}")
-                
-                return {'success': True, 'ref_code': ref_code}
-            
-        except Exception as e:
-            logger.error(f"[WALLET] Lỗi hoàn tiền: {str(e)}")
-            return {'success': False, 'error': str(e)}
+    """Nghiệp vụ ngân hàng GIẢ LẬP (đồ án không kết nối ngân hàng thật)."""
 
     @staticmethod
-    def process_payout(bank_info: str, amount: float, organizer_name: str) -> Dict[str, Any]:
-        """Xử lý chuyển khoản rút tiền cho Organizer"""
-        logger.info(f"[PAYOUT] Lệnh chuyển khoản tới: {organizer_name} | {bank_info} | {amount:,.0f} VND")
-        
-        # Giả lập thời gian xử lý ngân hàng
-        time.sleep(1.5) 
-        
-        ref_code = f"PAY-{uuid.uuid4().hex[:8].upper()}"
-        logger.info(f"[PAYOUT] Thành công. Ref: {ref_code}")
-        
-        return {
-            'success': True,
-            'ref_code': ref_code
-        }
+    def process_refund(order: PaymentTransaction, reason: str = "") -> str | None:
+        """Cộng tiền hoàn vào ví nội bộ của người mua. Khách vãng lai không có ví."""
+        if order.user is None:
+            logger.warning("[VÍ] Đơn %s của khách vãng lai, cần hoàn tiền thủ công.", order.order_id)
+            return None
+        ref = f"REF-{secrets.token_hex(4).upper()}"
+        WalletTransaction.objects.create(
+            user=order.user,
+            amount=order.amount,
+            transaction_type=WalletTransaction.Type.REFUND,
+            description=f"Hoàn tiền đơn {order.order_id} ({reason}) - {ref}"[:255],
+        )
+        logger.info("[VÍ] Hoàn %s đ cho %s, đơn %s", order.amount, order.user, order.order_id)
+        return ref
+
+    @staticmethod
+    def process_payout(bank_info: str, amount, organizer_name: str) -> dict:
+        """Giả lập lệnh chuyển khoản cho ban tổ chức."""
+        ref = f"PAY-{secrets.token_hex(4).upper()}"
+        logger.info("[PAYOUT] %s | %s | %s đ | %s", organizer_name, bank_info, amount, ref)
+        return {"success": True, "ref_code": ref}
+
+
+def cancel_event_and_refund(event) -> tuple[int, int]:
+    """Hủy sự kiện và hoàn tiền mọi đơn đã thanh toán. Trả về (số đơn, tổng tiền)."""
+    from events.services import EventLifecycleService
+
+    with transaction.atomic():
+        EventLifecycleService(event).cancel_event()
+        count, total = 0, 0
+        for order in PaymentTransaction.objects.filter(event=event, status=PaymentTransaction.Status.SUCCESS):
+            if OrderService.refund_order(order, reason=f"Sự kiện '{event.name}' bị hủy"):
+                count += 1
+                total += int(order.amount)
+    return count, total

@@ -1,4 +1,5 @@
 {% extends 'events/base.html' %}
+{% load event_tags %}
 {% load humanize %}
 
 {# Template: Trang chi tiết sự kiện (Public) #}
@@ -118,7 +119,7 @@
                     Giới thiệu sự kiện
                 </h2>
                 <div class="prose prose-emerald max-w-none text-gray-600 leading-relaxed">
-                    {{ event.description|safe|default:"<p class='italic text-gray-400'>Chưa có mô tả chi tiết cho sự kiện này.</p>" }}
+                    {% if event.description %}{{ event.description|clean_html }}{% else %}<p class="italic text-gray-400">Chưa có mô tả chi tiết cho sự kiện này.</p>{% endif %}
                 </div>
             </div>
 

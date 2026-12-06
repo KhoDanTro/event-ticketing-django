@@ -41,13 +41,13 @@
     <!-- Debug info -->
     <div id="debug-info" class="debug-info"></div>
 
-    <audio id="beep-ok" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
-    <audio id="beep-error" src="https://www.soundjay.com/buttons/sounds/beep-02.mp3"></audio>
 
     <script>
         // Cấu hình API
-        const API_BASE_URL = 'http://127.0.0.1:8000';
-        const API_ENDPOINT = '/bookings/api/process-scan/';
+        // Dùng URL tương đối để chạy được ở mọi domain (không cố định 127.0.0.1)
+        const API_BASE_URL = '';
+        const API_ENDPOINT = "{% url 'bookings:process_scan' %}";
+        const CSRF_TOKEN = "{{ csrf_token }}";
         
         let html5QrcodeScanner;
 
@@ -66,12 +66,13 @@
             fetch(fullUrl, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': CSRF_TOKEN
                 },
                 body: JSON.stringify({
                     ticket_code: decodedText
                 }),
-                credentials: 'include' // Gửi cookie để xác thực
+                credentials: 'same-origin' // Gửi cookie phiên đăng nhập
             })
                 .then(response => {
                     logDebug(`📥 Status: ${response.status} ${response.statusText}`);
@@ -100,13 +101,13 @@
                             <strong>Chỗ ngồi:</strong> ${data.seat}<br>
                             <strong>Check-in:</strong> ${data.checkin_time}
                         `;
-                        document.getElementById('beep-ok').play().catch(() => {});
+                        beep(true);
                     } else {
                         // ❌ Lỗi
                         box.className = 'error';
                         statusText.innerHTML = "⛔ " + data.message;
                         infoText.innerText = data.customer ? "Khách: " + data.customer : data.error || "Không xác định";
-                        document.getElementById('beep-error').play().catch(() => {});
+                        beep(false);
                     }
                 })
                 .catch(err => {
@@ -119,15 +120,9 @@
                     box.style.display = 'block';
                     box.className = 'error';
                     statusText.innerText = "⚠️ LỖI KẾT NỐI SERVER";
-                    infoText.innerHTML = `
-                        <strong>Chi tiết:</strong> ${err.message}<br><br>
-                        <strong>Kiểm tra:</strong><br>
-                        ✓ Server đã chạy chưa? (${API_BASE_URL})<br>
-                        ✓ Đường dẫn API đúng chưa?<br>
-                        ✓ CORS đã bật chưa?
-                    `;
+                    infoText.innerText = "Chi tiết: " + err.message + "\nKiểm tra kết nối mạng hoặc đăng nhập lại.";
                     
-                    document.getElementById('beep-error').play().catch(() => {});
+                    beep(false);
                 });
         }
 
@@ -137,15 +132,29 @@
         }
 
         function logDebug(message) {
+            // textContent: nội dung QR do người ngoài tạo, không chèn dạng HTML
             const debugBox = document.getElementById('debug-info');
-            const time = new Date().toLocaleTimeString();
-            debugBox.innerHTML = `<div>[${time}] ${message}</div>` + debugBox.innerHTML;
+            const line = document.createElement('div');
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            debugBox.prepend(line);
+        }
+
+        // Tiếng bíp tạo bằng Web Audio, không tải file âm thanh từ trang ngoài
+        function beep(ok) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                osc.frequency.value = ok ? 880 : 220;
+                osc.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + (ok ? 0.15 : 0.4));
+            } catch (e) { /* trình duyệt không hỗ trợ */ }
         }
 
         // Khởi động Camera ngay khi load trang
         window.addEventListener('DOMContentLoaded', () => {
             logDebug(`🚀 Khởi động scanner...`);
-            logDebug(`🔗 API Server: ${API_BASE_URL}`);
+            logDebug(`🔗 API: ${API_ENDPOINT}`);
             
             html5QrcodeScanner = new Html5QrcodeScanner("reader", { 
                 fps: 10, 

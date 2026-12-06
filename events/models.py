@@ -1,8 +1,12 @@
 import uuid
-from django.db import models
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from ckeditor_uploader.fields import RichTextUploadingField
+from django.db import models
+from django.utils import timezone
+
+from .sanitize import clean_html
+
 
 # 1. Model Địa điểm
 class Venue(models.Model):
@@ -11,7 +15,7 @@ class Venue(models.Model):
     map_image_url = models.URLField(blank=True, null=True, verbose_name="Link Google Maps")
     capacity = models.PositiveIntegerField(default=0, verbose_name="Sức chứa tối đa")
     is_active = models.BooleanField(default=True, verbose_name="Hoạt động")
-    
+
     def __str__(self):
         return self.name
 
@@ -37,24 +41,24 @@ class Event(models.Model):
         CANCELED = 'CANCELED', 'Đã hủy'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    
+
     # Quan hệ
     organizer = models.ForeignKey(
-        settings.AUTH_USER_MODEL, 
-        on_delete=models.CASCADE, 
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
         related_name='organized_events',
         verbose_name="Người tổ chức"
     )
     venue = models.ForeignKey(
-        Venue, 
-        on_delete=models.SET_NULL, 
-        null=True, blank=True, 
+        Venue,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
         verbose_name="Địa điểm hệ thống"
     )
     category = models.ForeignKey(
-        Category, 
+        Category,
         on_delete=models.SET_NULL,
-        null=True, blank=True, 
+        null=True, blank=True,
         related_name='events',
         verbose_name="Danh mục"
     )
@@ -62,8 +66,8 @@ class Event(models.Model):
     # Thông tin cơ bản
     name = models.CharField(max_length=255, verbose_name="Tên sự kiện")
     location = models.CharField(max_length=500, verbose_name="Địa chỉ chi tiết (Text)")
-    description = RichTextUploadingField(blank=True, null=True, verbose_name="Mô tả chi tiết")
-    
+    description = models.TextField(blank=True, default="", verbose_name="Mô tả chi tiết (HTML đã làm sạch)")
+
     # Hình ảnh
     poster = models.ImageField(upload_to='events/posters/', verbose_name="Ảnh dọc (Poster)")
     banner = models.ImageField(upload_to='events/banners/', verbose_name="Ảnh bìa ngang (Cover)")
@@ -74,7 +78,7 @@ class Event(models.Model):
     end_time = models.DateTimeField(verbose_name="Thời gian kết thúc")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, verbose_name="Trạng thái")
     is_sales_paused = models.BooleanField(default=False, verbose_name="Tạm ngưng bán vé")
-    
+
     # Audit Logs & Approval
     pending_update_data = models.JSONField(null=True, blank=True, verbose_name="Dữ liệu chờ duyệt")
     has_pending_update = models.BooleanField(default=False, verbose_name="Có cập nhật chờ duyệt")
@@ -88,10 +92,44 @@ class Event(models.Model):
 
     def save(self, *args, **kwargs):
         self.clean()
+        # Mô tả có thể chứa HTML do ban tổ chức nhập: luôn làm sạch trước khi lưu (chống XSS)
+        self.description = clean_html(self.description)
         super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name
+
+    # --- Trạng thái bán vé ---
+    @property
+    def is_public(self):
+        """Khách thường chỉ thấy sự kiện đã duyệt (đang bán hoặc đã diễn ra)."""
+        return self.status in (self.Status.PUBLISHED, self.Status.COMPLETED)
+
+    @property
+    def is_on_sale(self):
+        return (
+            self.status == self.Status.PUBLISHED
+            and not self.is_sales_paused
+            and self.end_time > timezone.now()
+        )
+
+    # --- Phân quyền theo sự kiện ---
+    def is_owner(self, user):
+        return user.is_authenticated and self.organizer_id == user.pk
+
+    def can_manage(self, user):
+        """Chủ sự kiện hoặc đồng tổ chức (EventMember.ORGANIZER)."""
+        if not user.is_authenticated:
+            return False
+        if self.is_owner(user):
+            return True
+        return self.members.filter(user=user, role=EventMember.Role.ORGANIZER).exists()
+
+    def can_scan(self, user):
+        """Người được soát vé: ban tổ chức và nhân viên check-in."""
+        if not user.is_authenticated:
+            return False
+        return self.is_owner(user) or self.members.filter(user=user).exists()
 
 # 4. Model Thành viên tham gia quản lý (Staff/Organizer)
 class EventMember(models.Model):
@@ -115,23 +153,32 @@ class EventMember(models.Model):
 # 5. Model Loại vé
 class TicketType(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    event = models.ForeignKey(Event, related_name='ticket_types', on_delete=models.CASCADE) 
-    
+    event = models.ForeignKey(Event, related_name='ticket_types', on_delete=models.CASCADE)
+
     name = models.CharField(max_length=100, verbose_name="Tên loại vé")
     description = models.TextField(blank=True, verbose_name="Mô tả vé")
-    price = models.DecimalField(decimal_places=2, max_digits=14, default=0, verbose_name="Giá vé")
-    
+    price = models.DecimalField(decimal_places=0, max_digits=12, default=0, verbose_name="Giá vé (VND)")
+
     # Quản lý số lượng
     total_quantity = models.PositiveIntegerField(verbose_name="Tổng số lượng phát hành")
-    remaining_quantity = models.PositiveIntegerField(default=0, verbose_name="Số lượng còn lại") 
-    
+    remaining_quantity = models.PositiveIntegerField(default=0, verbose_name="Số lượng còn lại")
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     def save(self, *args, **kwargs):
-        # Nếu tạo mới (chưa có ID), set số lượng còn lại = tổng số lượng
-        if not self.id: 
+        # Tạo mới: số lượng còn lại = tổng số lượng.
+        # Không dùng `if not self.id` vì UUIDField sinh id ngay khi khởi tạo đối tượng.
+        if self._state.adding and not self.remaining_quantity:
             self.remaining_quantity = self.total_quantity
         super().save(*args, **kwargs)
-    
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(remaining_quantity__lte=models.F("total_quantity")),
+                name="tickettype_remaining_lte_total",
+            ),
+        ]
+
     def __str__(self):
         return f"{self.name} ({self.event.name})"

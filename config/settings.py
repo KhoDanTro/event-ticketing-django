@@ -1,20 +1,41 @@
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
+
 # Đường dẫn gốc của dự án
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Cấu hình bảo mật
-SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'dev-only-insecure-key-change-me')
+# Đọc biến môi trường từ file .env (nếu có). Xem .env.example.
+load_dotenv(BASE_DIR / '.env')
 
-# Chế độ Debug (Tắt khi chạy thực tế)
-DEBUG = os.getenv('DJANGO_DEBUG', '1') == '1'
 
-ALLOWED_HOSTS = [h for h in os.getenv('DJANGO_ALLOWED_HOSTS', '').split(',') if h]
+def env_bool(name, default=False):
+    return os.getenv(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
 
-# Danh sách ứng dụng được cài đặt
+
+def env_list(name, default=''):
+    return [x.strip() for x in os.getenv(name, default).split(',') if x.strip()]
+
+
+# Bảo mật
+DEBUG = env_bool('DJANGO_DEBUG', False)
+
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("Thiếu DJANGO_SECRET_KEY (bắt buộc khi DJANGO_DEBUG=0).")
+    SECRET_KEY = 'dev-only-insecure-key-do-not-use-in-production'
+
+ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1' if DEBUG else '')
+CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS')
+
+# Địa chỉ gốc của site, dùng để tạo link trả về cho cổng thanh toán
+SITE_URL = os.getenv('SITE_URL', 'http://127.0.0.1:8000')
+
+# Danh sách ứng dụng
 INSTALLED_APPS = [
-    # Ứng dụng mặc định của Django
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -23,12 +44,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.humanize',
 
-    # Thư viện bên thứ 3
-    'ckeditor',
-    'ckeditor_uploader',
     'django_cleanup.apps.CleanupConfig',
 
-    # Ứng dụng nội bộ
     'users',
     'events',
     'reports',
@@ -37,7 +54,6 @@ INSTALLED_APPS = [
     'bookings',
 ]
 
-# Cấu hình Middleware
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -50,11 +66,10 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = 'config.urls'
 
-# Cấu hình giao diện (Template)
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],  # 403.html, 404.html dùng chung
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -68,15 +83,15 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-# Cấu hình Cơ sở dữ liệu
+# Cơ sở dữ liệu
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': BASE_DIR / os.getenv('SQLITE_PATH', 'db.sqlite3'),
     }
 }
 
-# Cấu hình User và Xác thực
+# Người dùng và xác thực
 AUTH_USER_MODEL = 'users.User'
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -86,50 +101,63 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-# Cấu hình đường dẫn đăng nhập
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'events:home'
 LOGOUT_REDIRECT_URL = 'login'
 
-# Cấu hình Quốc tế hóa (Ngôn ngữ và Giờ)
-LANGUAGE_CODE = 'en-us'
-TIME_ZONE = 'UTC'
+# Ngôn ngữ và múi giờ
+LANGUAGE_CODE = 'vi'
+TIME_ZONE = 'Asia/Ho_Chi_Minh'
 USE_I18N = True
 USE_TZ = True
 
-# Cấu hình Static Files (CSS, JS, Images hệ thống)
+# File tĩnh và file người dùng tải lên
 STATIC_URL = 'static/'
-STATICFILES_DIRS = [
-    BASE_DIR / "static",
-]
+STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# Cấu hình Media Files (Ảnh do người dùng upload)
 MEDIA_URL = '/media/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+MEDIA_ROOT = BASE_DIR / 'media'
 
-# Cấu hình cổng thanh toán MoMo
-MOMO_CONFIG = {
-    'API_KEY': os.getenv('MOMO_API_KEY', 'default_key'),
-    'SECRET_KEY': os.getenv('MOMO_SECRET_KEY', 'default_secret'),
-    'PARTNER_CODE': 'MOMO_PARTNER'
-}
+# Giới hạn kích thước request (ảnh poster/banner)
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
-# Cấu hình cổng thanh toán Stripe
-STRIPE_CONFIG = {
-    'API_KEY': os.getenv('STRIPE_API_KEY', ''),
-    'SECRET_KEY': os.getenv('STRIPE_SECRET_KEY', ''),
-}
-
-# Cấu hình CKEditor (Soạn thảo văn bản)
-CKEDITOR_UPLOAD_PATH = "uploads/"
-
-CKEDITOR_CONFIGS = {
-    'default': {
-        'toolbar': 'full',
-        'height': 500,
-        'width': '100%',
+# Cổng thanh toán (sandbox). Mọi khóa đọc từ biến môi trường, không ghi vào mã nguồn.
+PAYMENT_GATEWAYS = {
+    'vnpay': {
+        'TMN_CODE': os.getenv('VNPAY_TMN_CODE', ''),
+        'HASH_SECRET': os.getenv('VNPAY_HASH_SECRET', ''),
+        'URL': os.getenv('VNPAY_URL', 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'),
+    },
+    'zalopay': {
+        'APP_ID': int(os.getenv('ZALOPAY_APP_ID', '0') or 0),
+        'KEY1': os.getenv('ZALOPAY_KEY1', ''),
+        'KEY2': os.getenv('ZALOPAY_KEY2', ''),
+        'ENDPOINT': os.getenv('ZALOPAY_ENDPOINT', 'https://sb-openapi.zalopay.vn/v2/create'),
+    },
+    'stripe': {
+        'SECRET_KEY': os.getenv('STRIPE_SECRET_KEY', ''),
+        'WEBHOOK_SECRET': os.getenv('STRIPE_WEBHOOK_SECRET', ''),
     },
 }
 
-# Cấu hình mặc định cho khóa chính
+# Bảo mật khi chạy thật (DEBUG tắt)
+if not DEBUG:
+    SECURE_SSL_REDIRECT = env_bool('DJANGO_SECURE_SSL_REDIRECT', True)
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(os.getenv('DJANGO_HSTS_SECONDS', '3600'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# Ghi log ra console
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'simple': {'format': '[{levelname}] {name}: {message}', 'style': '{'}},
+    'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'simple'}},
+    'root': {'handlers': ['console'], 'level': os.getenv('DJANGO_LOG_LEVEL', 'INFO')},
+}
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

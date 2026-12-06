@@ -1,6 +1,6 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
 
 # Lấy User Model hiện tại (CustomUser) để đảm bảo tương thích
 User = get_user_model()
@@ -11,12 +11,12 @@ class RegisterForm(UserCreationForm):
     Kế thừa UserCreationForm để có sẵn tính năng xác thực mật khẩu 2 lần.
     """
     email = forms.EmailField(
-        required=True, 
+        required=True,
         label="Địa chỉ Email",
         widget=forms.EmailInput(attrs={'placeholder': 'example@email.com'})
     )
     phone_number = forms.CharField(
-        required=True, 
+        required=True,
         label="Số điện thoại",
         max_length=15,
         widget=forms.TextInput(attrs={'placeholder': '09xxxxxxxx'})
@@ -62,7 +62,7 @@ class OrganizerProfileForm(forms.ModelForm):
     class Meta:
         model = User
         fields = [
-            'first_name', 'last_name', 'phone_number', 
+            'first_name', 'last_name', 'phone_number',
             'bank_name', 'bank_account_number', 'bank_account_holder'
         ]
         labels = {

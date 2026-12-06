@@ -139,6 +139,38 @@
                 <canvas id="revenueChart"></canvas>
             </div>
         </div>
+
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mt-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-gray-900 flex items-center">
+                    <span class="w-1.5 h-6 bg-emerald-600 rounded-full mr-3"></span>
+                    Theo loại vé
+                </h3>
+                <p class="text-sm text-gray-500">{{ stats.orders_total }} đơn · tỷ lệ thanh toán thành công {{ stats.conversion_rate }}%</p>
+            </div>
+            <table class="min-w-full text-sm">
+                <thead>
+                    <tr class="text-left text-gray-500 border-b">
+                        <th class="py-2">Loại vé</th>
+                        <th class="py-2 text-right">Đã bán / Phát hành</th>
+                        <th class="py-2 text-right">Tỷ lệ bán</th>
+                        <th class="py-2 text-right">Doanh thu (đ)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in stats.by_type %}
+                    <tr class="border-b last:border-0">
+                        <td class="py-2 font-medium text-gray-900">{{ row.name }}</td>
+                        <td class="py-2 text-right">{{ row.sold }} / {{ row.capacity }}</td>
+                        <td class="py-2 text-right">{{ row.sell_through }}%</td>
+                        <td class="py-2 text-right">{{ row.revenue|intcomma }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="py-4 text-center text-gray-400">Chưa có đơn thanh toán.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </main>
 </div>
 

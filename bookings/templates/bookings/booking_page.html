@@ -49,6 +49,11 @@
                 </div>
                 {% endif %}
 
+                {% if not on_sale %}
+                <div class="m-6 p-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm font-medium">
+                    Sự kiện hiện không mở bán vé (đã kết thúc, tạm ngưng hoặc đã hủy).
+                </div>
+                {% endif %}
                 <form id="booking-form" method="POST" action="{% url 'bookings:create' event.id %}">
                     {% csrf_token %}
                     
@@ -84,7 +89,7 @@
                                     id="qty_{{ ticket.id }}" 
                                     value="0" 
                                     min="0" 
-                                    max="{{ ticket.remaining_quantity }}"
+                                    max="{% if ticket.remaining_quantity < max_per_type %}{{ ticket.remaining_quantity }}{% else %}{{ max_per_type }}{% endif %}"
                                     readonly
                                     class="w-12 text-center border-none font-bold text-gray-900 focus:ring-0 bg-transparent">
                                 

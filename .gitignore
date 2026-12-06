@@ -5,3 +5,7 @@ __pycache__/
 db.sqlite3
 .env
 *.tgz
+staticfiles/
+.test_media/
+.ruff_cache/
+.ipynb_checkpoints/

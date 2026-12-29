@@ -130,7 +130,7 @@ Số dòng thêm theo app, cùng cách đếm:
 | `users` | 935 | 578 |
 | `reports` | 479 | 17 |
 
-Cổng quản trị, báo cáo và phần lớn mã thanh toán, đặt vé là phần của tôi. Thành viên còn lại dựng khung dự án, viết các model đầu tiên và làm phần lớn giao diện trang chủ, trang tạo sự kiện.
+Cổng quản trị, báo cáo và phần lớn mã thanh toán, đặt vé là phần của tôi. Thành viên còn lại dựng khung dự án, viết các model đầu tiên và đóng góp nhiều nhất ở app `events` (model, trang chi tiết sự kiện, trang đặt vé).
 
 ## 8. Thay đổi so với bản nhóm và cách đã dùng AI
 

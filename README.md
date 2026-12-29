@@ -119,7 +119,18 @@ Số liệu đo bằng `git log --numstat` trên kho gốc (chỉ file `.py` và
 | Khoa Đăng Trọng | 9.741 | 4.838 | 10 |
 | Thành viên còn lại | 4.887 | 2.193 | 29 |
 
-> [Bạn điền: các module cụ thể bạn tự viết trong bài nhóm, và một con số đo được nếu có, ví dụ số màn hình, số API.]
+Số dòng thêm theo app, cùng cách đếm:
+
+| App | Khoa Đăng Trọng | Thành viên còn lại |
+|---|---|---|
+| `events` | 3.015 | 3.354 |
+| `payments` | 2.134 | 178 |
+| `bookings` | 1.576 | 493 |
+| `core_admin` | 1.446 | 0 |
+| `users` | 935 | 578 |
+| `reports` | 479 | 17 |
+
+Cổng quản trị, báo cáo và phần lớn mã thanh toán, đặt vé là phần của tôi. Thành viên còn lại dựng khung dự án, viết các model đầu tiên và làm phần lớn giao diện trang chủ, trang tạo sự kiện.
 
 ## 8. Thay đổi so với bản nhóm và cách đã dùng AI
 
@@ -129,8 +140,6 @@ Phần nâng cấp trong kho này (các commit từ 06/12/2026, có dòng `Co-Au
 - Lệnh `seed_demo`, các truy vấn SQL và notebook phân tích, CI, build CSS tĩnh, README.
 
 Cách kiểm chứng: 52 test tự động, chạy thử mọi trang với dữ liệu demo, chụp màn hình bằng trình duyệt headless.
-
-> [Bạn điền: phần đã dùng AI trong bài nhóm gốc (nếu có), và những gì bạn tự đọc hiểu hoặc kiểm tra lại sau đợt nâng cấp này.]
 
 ## Hạn chế đã biết
 
